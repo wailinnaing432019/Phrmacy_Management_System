@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Sale extends Model
 {
-    protected $fillable = ['invoice_no', 'total', 'refunded_total', 'sale_by', 'received_amount', 'refund_amount', 'payment_method'];
+    protected $fillable = ['invoice_no', 'total', 'refunded_total', 'sale_by', 'received_amount', 'refund_amount', 'payment_method', 'payment_ref'];
 
     public function user()
     {
@@ -16,6 +16,11 @@ class Sale extends Model
     public function items()
     {
         return $this->hasMany(SaleItem::class);
+    }
+
+    public function payments()
+    {
+        return $this->hasMany(SalePayment::class);
     }
 
     public function returns()

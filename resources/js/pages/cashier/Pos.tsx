@@ -1,6 +1,22 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import {
     Table,
     TableBody,
@@ -12,22 +28,50 @@ import {
 import CashierMenu from '@/layouts/cashier-menu';
 import { Head, router } from '@inertiajs/react';
 import {
+    Banknote,
     Barcode,
     Camera,
     Check,
+    CheckCircle2,
+    Copy,
+    CreditCard,
+    Eye,
     LoaderCircle,
     Minus,
     Pill,
     Plus,
+    QrCode,
     Receipt,
     RotateCcw,
     ScanLine,
+    Smartphone,
+    Sparkles,
+    Split,
     Trash2,
     X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import BarcodeScannerComponent from 'react-qr-barcode-scanner';
 import { toast } from 'sonner';
+
+export type PaymentMethodItem = {
+    id: number;
+    name: string;
+    code: string;
+    type: 'cash' | 'digital' | 'card';
+    account_name: string | null;
+    account_number: string | null;
+    qr_image: string | null;
+    instructions: string | null;
+};
+
+type SplitPaymentLine = {
+    method_id?: number;
+    method_code: string;
+    method_name: string;
+    amount: number;
+    transaction_ref: string;
+};
 
 type PackagingUnit = {
     id: number;
@@ -123,9 +167,15 @@ function QuantityInput({ value, max, disabled, onCommit }: QuantityInputProps) {
     );
 }
 
-export default function POS() {
+export default function POS({ payment_methods = [] }: { payment_methods?: PaymentMethodItem[] }) {
     const tempId = useRef(0);
     const fastScanInputRef = useRef<HTMLInputElement>(null);
+
+    const availableMethods: PaymentMethodItem[] = payment_methods.length > 0 ? payment_methods : [
+        { id: 1, name: 'Cash', code: 'cash', type: 'cash', account_name: null, account_number: null, qr_image: null, instructions: null },
+        { id: 2, name: 'KBZPay', code: 'kpay', type: 'digital', account_name: 'HelixPharma Pharmacy', account_number: '09790000001', qr_image: null, instructions: null },
+        { id: 3, name: 'WavePay', code: 'wavepay', type: 'digital', account_name: 'HelixPharma Pharmacy', account_number: '09790000001', qr_image: null, instructions: null },
+    ];
 
     const createBlankRow = (): CartItem => ({
         id: --tempId.current,
@@ -140,6 +190,20 @@ export default function POS() {
     const [processing, setProcessing] = useState(false);
     const [receivedAmount, setReceivedAmount] = useState<number>(0);
 
+    // Payment Methods & On-Screen QR / Split Payment
+    const [selectedMethod, setSelectedMethod] = useState<PaymentMethodItem>(
+        () => availableMethods.find((m) => m.code === 'cash') || availableMethods[0],
+    );
+    const [transactionRef, setTransactionRef] = useState('');
+    const [showQrModal, setShowQrModal] = useState(false);
+
+    // Split Payment States
+    const [isSplit, setIsSplit] = useState(false);
+    const [splitPayments, setSplitPayments] = useState<SplitPaymentLine[]>([
+        { method_code: 'cash', method_name: 'Cash', amount: 0, transaction_ref: '' },
+        { method_code: 'kpay', method_name: 'KBZPay', amount: 0, transaction_ref: '' },
+    ]);
+
     const commitCart = (next: CartItem[]) => {
         cartRef.current = next;
         setCart(next);
@@ -153,7 +217,11 @@ export default function POS() {
     };
 
     const totalAmount = cart.reduce((sum, item) => sum + (item.selling_price || 0) * (item.quantity || 0), 0);
-    const refundAmount = receivedAmount > 0 ? receivedAmount - totalAmount : 0;
+    const splitTotalPaid = splitPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
+    const splitRemaining = Math.max(0, totalAmount - splitTotalPaid);
+
+    const effectiveReceived = isSplit ? splitTotalPaid : receivedAmount;
+    const refundAmount = effectiveReceived > 0 ? effectiveReceived - totalAmount : 0;
 
     const addToCartByBarcode = async (barcode: string) => {
         const code = barcode.trim();
@@ -307,11 +375,48 @@ export default function POS() {
     const clearCart = () => {
         commitCart([createBlankRow()]);
         setReceivedAmount(0);
+        setTransactionRef('');
+        setIsSplit(false);
+        setSplitPayments([
+            { method_code: 'cash', method_name: 'Cash', amount: 0, transaction_ref: '' },
+            { method_code: 'kpay', method_name: 'KBZPay', amount: 0, transaction_ref: '' },
+        ]);
         fastScanInputRef.current?.focus();
     };
 
     const setExactAmount = () => {
         setReceivedAmount(totalAmount);
+    };
+
+    const updateSplitLine = (
+        index: number,
+        field: keyof SplitPaymentLine,
+        value: any,
+    ) => {
+        const next = [...splitPayments];
+        next[index] = { ...next[index], [field]: value };
+        setSplitPayments(next);
+    };
+
+    const addSplitLine = () => {
+        const remaining = Math.max(0, totalAmount - splitTotalPaid);
+        setSplitPayments([
+            ...splitPayments,
+            { method_code: 'kpay', method_name: 'KBZPay', amount: remaining, transaction_ref: '' },
+        ]);
+    };
+
+    const removeSplitLine = (index: number) => {
+        if (splitPayments.length <= 1) return;
+        setSplitPayments(splitPayments.filter((_, i) => i !== index));
+    };
+
+    const autoFillRemaining = (index: number) => {
+        const othersSum = splitPayments
+            .filter((_, i) => i !== index)
+            .reduce((sum, p) => sum + (p.amount || 0), 0);
+        const rem = Math.max(0, totalAmount - othersSum);
+        updateSplitLine(index, 'amount', rem);
     };
 
     const completeSale = () => {
@@ -324,10 +429,35 @@ export default function POS() {
             return;
         }
 
-        if (receivedAmount < currentTotal) {
-            toast.error('Received amount is less than total amount!');
+        const finalReceived = isSplit ? splitTotalPaid : receivedAmount;
+
+        if (finalReceived < currentTotal) {
+            toast.error(`Received amount (${finalReceived.toLocaleString()} MMK) is less than total amount (${currentTotal.toLocaleString()} MMK)!`);
             return;
         }
+
+        const payloadPayments = isSplit
+            ? splitPayments
+                  .filter((p) => p.amount > 0)
+                  .map((p) => {
+                      const matched = availableMethods.find((m) => m.code === p.method_code);
+                      return {
+                          payment_method_id: matched?.id,
+                          payment_method_code: p.method_code,
+                          payment_method_name: p.method_name,
+                          amount: p.amount,
+                          transaction_ref: p.transaction_ref || null,
+                      };
+                  })
+            : [
+                  {
+                      payment_method_id: selectedMethod.id,
+                      payment_method_code: selectedMethod.code,
+                      payment_method_name: selectedMethod.name,
+                      amount: currentTotal,
+                      transaction_ref: transactionRef || null,
+                  },
+              ];
 
         setProcessing(true);
 
@@ -340,8 +470,11 @@ export default function POS() {
                     unit_id: item.selected_unit?.id ?? 0,
                 })),
                 total: currentTotal,
-                received: receivedAmount,
-                refund: receivedAmount - currentTotal,
+                received: finalReceived,
+                refund: Math.max(0, finalReceived - currentTotal),
+                payment_method: isSplit ? 'SPLIT' : selectedMethod.name,
+                payment_ref: isSplit ? null : transactionRef || null,
+                payments: payloadPayments,
             },
             {
                 preserveScroll: true,
@@ -355,6 +488,12 @@ export default function POS() {
                     toast.success('Sale completed successfully!');
                     commitCart([createBlankRow()]);
                     setReceivedAmount(0);
+                    setTransactionRef('');
+                    setIsSplit(false);
+                    setSplitPayments([
+                        { method_code: 'cash', method_name: 'Cash', amount: 0, transaction_ref: '' },
+                        { method_code: 'kpay', method_name: 'KBZPay', amount: 0, transaction_ref: '' },
+                    ]);
 
                     if (saleId) {
                         window.open(`/cashier/pos/invoice/${saleId}`, '_blank');
@@ -661,65 +800,327 @@ export default function POS() {
                     <div className="space-y-4">
                         <Card className="rounded-2xl border-border/80 shadow-xs">
                             <CardHeader className="pb-3 border-b border-border/60">
-                                <div className="flex items-center gap-2">
-                                    <Receipt className="size-4 text-primary" />
-                                    <CardTitle className="text-base font-bold">Payment Summary</CardTitle>
+                                <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-2">
+                                        <Receipt className="size-4 text-primary" />
+                                        <CardTitle className="text-base font-bold">Payment Summary</CardTitle>
+                                    </div>
+                                    {/* Toggle Split Payment */}
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant={isSplit ? 'default' : 'outline'}
+                                        onClick={() => {
+                                            const nextSplit = !isSplit;
+                                            setIsSplit(nextSplit);
+                                            if (nextSplit) {
+                                                const half = Math.floor(totalAmount / 2);
+                                                setSplitPayments([
+                                                    { method_code: 'cash', method_name: 'Cash', amount: half, transaction_ref: '' },
+                                                    { method_code: 'kpay', method_name: 'KBZPay', amount: totalAmount - half, transaction_ref: '' },
+                                                ]);
+                                            } else {
+                                                setReceivedAmount(totalAmount);
+                                            }
+                                        }}
+                                        className={`h-7 px-2.5 text-xs font-semibold rounded-lg gap-1.5 transition-all ${
+                                            isSplit ? 'bg-primary text-primary-foreground' : 'hover:border-primary/50 text-muted-foreground'
+                                        }`}
+                                    >
+                                        <Split className="size-3.5" />
+                                        {isSplit ? 'Split Active' : 'Split Pay'}
+                                    </Button>
                                 </div>
                             </CardHeader>
+
                             <CardContent className="space-y-4 pt-4">
-                                {/* Total Amount */}
-                                <div className="rounded-xl border border-border/70 p-4 bg-muted/20 space-y-1">
-                                    <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                        Total Amount
-                                    </span>
+                                {/* Total Amount Banner */}
+                                <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-1">
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                            Total Amount
+                                        </span>
+                                        <span className="text-[11px] font-medium text-primary">
+                                            {cart.filter((i) => i.name).length} item(s)
+                                        </span>
+                                    </div>
                                     <div className="flex items-baseline gap-1 text-2xl font-black text-primary">
                                         <span>{totalAmount.toLocaleString()}</span>
                                         <span className="text-xs font-semibold text-muted-foreground">MMK</span>
                                     </div>
                                 </div>
 
-                                {/* Received Amount Input */}
-                                <div className="space-y-1.5">
-                                    <div className="flex items-center justify-between">
-                                        <label htmlFor="received-amount" className="text-xs font-bold text-foreground">
-                                            Cash Received (MMK)
-                                        </label>
-                                        <button
-                                            type="button"
-                                            onClick={setExactAmount}
-                                            className="text-xs font-semibold text-primary hover:underline cursor-pointer"
-                                        >
-                                            Exact Amount
-                                        </button>
-                                    </div>
-                                    <Input
-                                        id="received-amount"
-                                        type="number"
-                                        value={receivedAmount || ''}
-                                        onChange={(event) => setReceivedAmount(parseFloat(event.target.value) || 0)}
-                                        placeholder="0.00"
-                                        className="h-11 rounded-xl text-lg font-mono font-bold text-right"
-                                    />
-                                </div>
+                                {!isSplit ? (
+                                    /* Single Payment Mode */
+                                    <div className="space-y-3.5">
+                                        {/* Payment Methods Selection */}
+                                        <div className="space-y-1.5">
+                                            <Label className="text-xs font-bold text-foreground">
+                                                Select Payment Method
+                                            </Label>
+                                            <div className="grid grid-cols-2 gap-2">
+                                                {availableMethods.map((method) => {
+                                                    const isSelected = selectedMethod.code === method.code;
+                                                    return (
+                                                        <button
+                                                            key={method.code}
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setSelectedMethod(method);
+                                                                if (method.type !== 'cash') {
+                                                                    setReceivedAmount(totalAmount);
+                                                                }
+                                                            }}
+                                                            className={`flex items-center gap-2 p-2.5 rounded-xl border text-left text-xs font-semibold transition-all cursor-pointer ${
+                                                                isSelected
+                                                                    ? 'border-primary bg-primary/10 text-primary ring-1 ring-primary/40 font-bold shadow-xs'
+                                                                    : 'border-border/70 hover:border-border hover:bg-muted/30 text-muted-foreground'
+                                                            }`}
+                                                        >
+                                                            {method.type === 'cash' ? (
+                                                                <Banknote className="size-4 shrink-0 text-amber-500" />
+                                                            ) : method.type === 'card' ? (
+                                                                <CreditCard className="size-4 shrink-0 text-blue-500" />
+                                                            ) : (
+                                                                <Smartphone className="size-4 shrink-0 text-primary" />
+                                                            )}
+                                                            <span className="truncate">{method.name}</span>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
 
-                                {/* Change / Refund */}
-                                <div className="flex items-center justify-between rounded-xl border border-border/70 p-3 bg-muted/20">
-                                    <span className="text-xs font-semibold text-muted-foreground">
-                                        Change / Refund
-                                    </span>
-                                    <span
-                                        className={`font-mono text-base font-bold ${
-                                            refundAmount >= 0 ? 'text-primary' : 'text-destructive'
-                                        }`}
-                                    >
-                                        {refundAmount.toLocaleString()} MMK
-                                    </span>
-                                </div>
+                                        {/* Digital Wallet Options & On-Screen QR button */}
+                                        {selectedMethod.type !== 'cash' && (
+                                            <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 space-y-2.5">
+                                                <div className="flex items-center justify-between">
+                                                    <span className="text-xs font-bold text-primary flex items-center gap-1.5">
+                                                        <QrCode className="size-4" />
+                                                        {selectedMethod.name} Fast QR
+                                                    </span>
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        onClick={() => setShowQrModal(true)}
+                                                        className="h-7 text-xs font-bold rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 shadow-xs gap-1"
+                                                    >
+                                                        <QrCode className="size-3.5" />
+                                                        Show QR Modal
+                                                    </Button>
+                                                </div>
+
+                                                {selectedMethod.account_number && (
+                                                    <div className="text-[11px] text-muted-foreground bg-background/80 rounded-lg p-2 border border-border/50 space-y-0.5">
+                                                        <div className="font-semibold text-foreground">
+                                                            {selectedMethod.account_name || 'HelixPharma Account'}
+                                                        </div>
+                                                        <div className="font-mono">{selectedMethod.account_number}</div>
+                                                    </div>
+                                                )}
+
+                                                {/* Transaction Ref / Last 4 Digits */}
+                                                <div className="space-y-1">
+                                                    <Label htmlFor="txn-ref" className="text-xs font-semibold text-foreground">
+                                                        Transaction Ref / Last 4 Digits
+                                                    </Label>
+                                                    <Input
+                                                        id="txn-ref"
+                                                        type="text"
+                                                        value={transactionRef}
+                                                        onChange={(e) => setTransactionRef(e.target.value)}
+                                                        placeholder="e.g. 7824 or Full Txn ID"
+                                                        className="h-9 rounded-lg font-mono text-xs"
+                                                    />
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* Cash Received Input */}
+                                        <div className="space-y-1.5">
+                                            <div className="flex items-center justify-between">
+                                                <Label htmlFor="received-amount" className="text-xs font-bold text-foreground">
+                                                    {selectedMethod.type === 'cash' ? 'Cash Received (MMK)' : 'Amount Paid (MMK)'}
+                                                </Label>
+                                                <button
+                                                    type="button"
+                                                    onClick={setExactAmount}
+                                                    className="text-xs font-semibold text-primary hover:underline cursor-pointer"
+                                                >
+                                                    Exact Amount
+                                                </button>
+                                            </div>
+                                            <Input
+                                                id="received-amount"
+                                                type="number"
+                                                value={receivedAmount || ''}
+                                                onChange={(event) => setReceivedAmount(parseFloat(event.target.value) || 0)}
+                                                placeholder="0.00"
+                                                className="h-11 rounded-xl text-lg font-mono font-bold text-right"
+                                            />
+                                        </div>
+
+                                        {/* Change / Refund */}
+                                        <div className="flex items-center justify-between rounded-xl border border-border/70 p-3 bg-muted/20">
+                                            <span className="text-xs font-semibold text-muted-foreground">
+                                                Change / Refund
+                                            </span>
+                                            <span
+                                                className={`font-mono text-base font-bold ${
+                                                    refundAmount >= 0 ? 'text-primary' : 'text-destructive'
+                                                }`}
+                                            >
+                                                {refundAmount.toLocaleString()} MMK
+                                            </span>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    /* Split Payment Mode */
+                                    <div className="space-y-3.5">
+                                        <div className="flex items-center justify-between">
+                                            <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                                                <Split className="size-3.5 text-primary" />
+                                                Split Payment Lines
+                                            </Label>
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="ghost"
+                                                onClick={addSplitLine}
+                                                className="h-6 px-2 text-xs text-primary hover:text-primary/80 font-bold"
+                                            >
+                                                + Add Line
+                                            </Button>
+                                        </div>
+
+                                        {/* Split Lines List */}
+                                        <div className="space-y-2.5">
+                                            {splitPayments.map((line, index) => {
+                                                const method = availableMethods.find((m) => m.code === line.method_code);
+                                                const isDigital = method?.type !== 'cash';
+
+                                                return (
+                                                    <div
+                                                        key={index}
+                                                        className="rounded-xl border border-border/70 p-2.5 bg-muted/10 space-y-2"
+                                                    >
+                                                        <div className="flex items-center gap-2">
+                                                            {/* Method Select */}
+                                                            <Select
+                                                                value={line.method_code}
+                                                                onValueChange={(val) => {
+                                                                    const m = availableMethods.find((x) => x.code === val);
+                                                                    updateSplitLine(index, 'method_code', val);
+                                                                    updateSplitLine(index, 'method_name', m?.name || val);
+                                                                }}
+                                                            >
+                                                                <SelectTrigger className="h-8 flex-1 text-xs rounded-lg font-medium">
+                                                                    <SelectValue />
+                                                                </SelectTrigger>
+                                                                <SelectContent>
+                                                                    {availableMethods.map((m) => (
+                                                                        <SelectItem key={m.code} value={m.code} className="text-xs">
+                                                                            {m.name}
+                                                                        </SelectItem>
+                                                                    ))}
+                                                                </SelectContent>
+                                                            </Select>
+
+                                                            {/* Fill Remaining Button */}
+                                                            <Button
+                                                                type="button"
+                                                                size="sm"
+                                                                variant="outline"
+                                                                onClick={() => autoFillRemaining(index)}
+                                                                title="Fill remaining balance"
+                                                                className="h-8 px-2 text-[11px] font-semibold text-primary hover:bg-primary/10 rounded-lg shrink-0"
+                                                            >
+                                                                <Sparkles className="size-3 mr-1" />
+                                                                Fill Rem
+                                                            </Button>
+
+                                                            {/* Delete Button */}
+                                                            {splitPayments.length > 1 && (
+                                                                <Button
+                                                                    type="button"
+                                                                    size="icon"
+                                                                    variant="ghost"
+                                                                    onClick={() => removeSplitLine(index)}
+                                                                    className="size-8 text-muted-foreground hover:text-destructive shrink-0"
+                                                                >
+                                                                    <Trash2 className="size-3.5" />
+                                                                </Button>
+                                                            )}
+                                                        </div>
+
+                                                        {/* Amount & Txn Ref */}
+                                                        <div className="grid grid-cols-2 gap-2">
+                                                            <div>
+                                                                <Label className="text-[10px] text-muted-foreground uppercase font-semibold">
+                                                                    Amount (MMK)
+                                                                </Label>
+                                                                <Input
+                                                                    type="number"
+                                                                    value={line.amount || ''}
+                                                                    onChange={(e) =>
+                                                                        updateSplitLine(index, 'amount', parseFloat(e.target.value) || 0)
+                                                                    }
+                                                                    placeholder="0"
+                                                                    className="h-8 font-mono font-bold text-xs text-right rounded-lg"
+                                                                />
+                                                            </div>
+                                                            <div>
+                                                                <Label className="text-[10px] text-muted-foreground uppercase font-semibold">
+                                                                    {isDigital ? 'Txn Ref / Last 4' : 'Notes'}
+                                                                </Label>
+                                                                <Input
+                                                                    type="text"
+                                                                    value={line.transaction_ref}
+                                                                    onChange={(e) =>
+                                                                        updateSplitLine(index, 'transaction_ref', e.target.value)
+                                                                    }
+                                                                    placeholder={isDigital ? 'e.g. 8492' : 'Optional'}
+                                                                    className="h-8 font-mono text-xs rounded-lg"
+                                                                />
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+
+                                        {/* Split Status Breakdown */}
+                                        <div className="rounded-xl border border-border/70 p-3 bg-muted/20 space-y-1.5 text-xs">
+                                            <div className="flex justify-between text-muted-foreground">
+                                                <span>Total Bill:</span>
+                                                <span className="font-mono font-bold">{totalAmount.toLocaleString()} MMK</span>
+                                            </div>
+                                            <div className="flex justify-between text-foreground">
+                                                <span>Total Split Paid:</span>
+                                                <span className="font-mono font-bold text-primary">{splitTotalPaid.toLocaleString()} MMK</span>
+                                            </div>
+                                            <div className="flex justify-between pt-1 border-t border-border/60">
+                                                <span className="font-semibold">Remaining:</span>
+                                                <span
+                                                    className={`font-mono font-black ${
+                                                        splitRemaining === 0 ? 'text-primary' : 'text-destructive'
+                                                    }`}
+                                                >
+                                                    {splitRemaining === 0 ? '✓ Balanced' : `${splitRemaining.toLocaleString()} MMK`}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
 
                                 {/* Complete Sale Button */}
                                 <Button
                                     type="button"
-                                    disabled={processing || refundAmount < 0 || receivedAmount <= 0 || totalAmount <= 0}
+                                    disabled={
+                                        processing ||
+                                        totalAmount <= 0 ||
+                                        (isSplit ? splitRemaining > 0 : receivedAmount < totalAmount)
+                                    }
                                     onClick={completeSale}
                                     className="h-12 w-full rounded-xl bg-primary font-bold text-primary-foreground shadow-sm shadow-primary/30 hover:bg-primary/90 disabled:opacity-50"
                                 >
@@ -739,6 +1140,107 @@ export default function POS() {
                         </Card>
                     </div>
                 </div>
+
+                {/* On-Screen QR Code Dialog */}
+                <Dialog open={showQrModal} onOpenChange={setShowQrModal}>
+                    <DialogContent className="sm:max-w-md">
+                        <DialogHeader>
+                            <div className="flex items-center gap-2">
+                                <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                                    <QrCode className="size-5" />
+                                </div>
+                                <div>
+                                    <DialogTitle className="text-base font-bold">
+                                        {selectedMethod.name} Payment QR
+                                    </DialogTitle>
+                                    <DialogDescription className="text-xs">
+                                        Show this QR code to customer for instant mobile scan & payment.
+                                    </DialogDescription>
+                                </div>
+                            </div>
+                        </DialogHeader>
+
+                        <div className="space-y-4 py-2 text-center">
+                            {/* Exact Amount Banner */}
+                            <div className="rounded-2xl border border-primary/20 bg-primary/10 p-3 text-center">
+                                <span className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
+                                    Exact Amount to Pay
+                                </span>
+                                <div className="text-2xl font-black text-primary font-mono mt-0.5">
+                                    {totalAmount.toLocaleString()} <span className="text-xs">MMK</span>
+                                </div>
+                            </div>
+
+                            {/* QR Code Container */}
+                            <div className="flex flex-col items-center justify-center p-4 bg-white rounded-2xl border border-border/80 shadow-inner">
+                                {selectedMethod.qr_image ? (
+                                    <img
+                                        src={selectedMethod.qr_image}
+                                        alt={selectedMethod.name}
+                                        className="size-52 object-contain rounded-lg"
+                                    />
+                                ) : (
+                                    <div className="size-52 flex flex-col items-center justify-center border-2 border-dashed border-muted rounded-xl bg-muted/10 p-4 text-center">
+                                        <QrCode className="size-20 text-muted-foreground/60 mb-2" />
+                                        <p className="text-xs font-bold text-foreground">{selectedMethod.name} Counter QR</p>
+                                        <p className="text-[11px] text-muted-foreground mt-1 font-mono">
+                                            {selectedMethod.account_number || 'Scan counter standing QR'}
+                                        </p>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Account Details */}
+                            <div className="bg-muted/30 rounded-xl p-3 text-left space-y-1.5 text-xs border border-border/60">
+                                {selectedMethod.account_name && (
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">Account Name:</span>
+                                        <span className="font-bold text-foreground">{selectedMethod.account_name}</span>
+                                    </div>
+                                )}
+                                {selectedMethod.account_number && (
+                                    <div className="flex justify-between items-center">
+                                        <span className="text-muted-foreground">Account No:</span>
+                                        <span className="font-mono font-bold text-foreground">{selectedMethod.account_number}</span>
+                                    </div>
+                                )}
+                                <p className="text-[11px] text-muted-foreground pt-1 border-t border-border/40">
+                                    {selectedMethod.instructions ||
+                                        'Customer လွှဲငွေလွှဲပြီးပါက transaction slip မှ နောက်ဆုံး ၄ လုံးကို ငွေကိုင်အား ပြောပြခိုင်းပါ'}
+                                </p>
+                            </div>
+
+                            {/* Quick Ref Input in Modal */}
+                            <div className="text-left space-y-1">
+                                <Label htmlFor="modal-txn-ref" className="text-xs font-semibold">
+                                    Enter Transaction Ref / Last 4 Digits
+                                </Label>
+                                <Input
+                                    id="modal-txn-ref"
+                                    type="text"
+                                    value={transactionRef}
+                                    onChange={(e) => setTransactionRef(e.target.value)}
+                                    placeholder="e.g. 7824"
+                                    className="h-9 font-mono text-xs rounded-xl"
+                                />
+                            </div>
+                        </div>
+
+                        <DialogFooter>
+                            <Button
+                                type="button"
+                                onClick={() => {
+                                    setShowQrModal(false);
+                                    setReceivedAmount(totalAmount);
+                                }}
+                                className="w-full h-10 rounded-xl font-bold bg-primary text-primary-foreground hover:bg-primary/90"
+                            >
+                                <Check className="size-4 mr-1.5" />
+                                Confirmed Payment Done
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
             </div>
         </div>
     );

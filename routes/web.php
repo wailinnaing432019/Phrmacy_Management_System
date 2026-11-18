@@ -9,6 +9,7 @@ use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\MedicineController;
 use App\Http\Controllers\MedicineSupplierController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\PaymentMethodController;
 use App\Http\Controllers\POSController;
 use App\Http\Controllers\PurchasedItemController;
 use App\Http\Controllers\SaleController;
@@ -62,6 +63,9 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
 
     Route::get('/site-content', [SiteContentController::class, 'index'])->name('site-content.index');
     Route::put('/site-content', [SiteContentController::class, 'update'])->name('site-content.update');
+
+    Route::resource('/payment-methods', PaymentMethodController::class)->except(['create', 'edit', 'show']);
+    Route::patch('/payment-methods/{paymentMethod}/toggle', [PaymentMethodController::class, 'toggle'])->name('payment-methods.toggle');
 });
 
 Route::prefix('cashier')->middleware(['auth', 'verified', 'role:cashier'])->controller(CashierController::class)->group(function () {

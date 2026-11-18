@@ -58,7 +58,7 @@ class SaleRepository extends BaseRepository implements SaleRepositoryInterface
     {
         /** @var Sale $sale */
         $sale = $this->query()
-            ->with(['items.medicine', 'items.purchasedItem', 'user'])
+            ->with(['items.medicine', 'items.purchasedItem', 'payments', 'user'])
             ->findOrFail($id);
 
         return $sale;

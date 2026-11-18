@@ -82,6 +82,14 @@ class SaleController extends Controller
             'cart.*.id' => 'required|integer|exists:medicines,id',
             'cart.*.quantity' => 'required|integer|min:1',
             'cart.*.unit_id' => 'nullable|integer',
+            'payment_method' => 'nullable|string|max:50',
+            'payment_ref' => 'nullable|string|max:100',
+            'payments' => 'nullable|array',
+            'payments.*.payment_method_id' => 'nullable|integer',
+            'payments.*.payment_method_code' => 'required|string',
+            'payments.*.payment_method_name' => 'required|string',
+            'payments.*.amount' => 'required|numeric|min:0.01',
+            'payments.*.transaction_ref' => 'nullable|string|max:100',
             'received' => 'required|numeric|min:0',
         ]);
 

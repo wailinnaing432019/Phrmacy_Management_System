@@ -69,12 +69,27 @@ class SaleService
                 ])
                 ->values();
 
+            $payments = $validated['payments'] ?? [];
+            $isSplit = count($payments) > 1;
+
+            if ($isSplit) {
+                $methodNames = collect($payments)->pluck('payment_method_name')->unique()->implode(' + ');
+                $primaryMethod = "SPLIT ({$methodNames})";
+                $primaryRef = collect($payments)->pluck('transaction_ref')->filter()->implode(', ');
+            } else {
+                $first = ! empty($payments) ? $payments[0] : null;
+                $primaryMethod = $first['payment_method_name'] ?? ($validated['payment_method'] ?? 'Cash');
+                $primaryRef = $first['transaction_ref'] ?? ($validated['payment_ref'] ?? null);
+            }
+
             $sale = Sale::create([
                 'invoice_no' => $this->sequences->invoiceNumber(),
                 'total' => 0,
                 'sale_by' => auth()->id(),
                 'received_amount' => $validated['received'],
                 'refund_amount' => 0,
+                'payment_method' => strtoupper($primaryMethod),
+                'payment_ref' => $primaryRef,
             ]);
 
             $total = 0.0;
@@ -136,6 +151,26 @@ class SaleService
                 'total' => $total,
                 'refund_amount' => round($received - $total, 2),
             ]);
+
+            // Record payment details in sale_payments
+            if (! empty($payments)) {
+                foreach ($payments as $p) {
+                    $sale->payments()->create([
+                        'payment_method_id' => $p['payment_method_id'] ?? null,
+                        'payment_method_code' => strtolower($p['payment_method_code']),
+                        'payment_method_name' => $p['payment_method_name'],
+                        'amount' => (float) $p['amount'],
+                        'transaction_ref' => $p['transaction_ref'] ?? null,
+                    ]);
+                }
+            } else {
+                $sale->payments()->create([
+                    'payment_method_code' => strtolower($primaryMethod),
+                    'payment_method_name' => ucfirst($primaryMethod),
+                    'amount' => $total,
+                    'transaction_ref' => $primaryRef,
+                ]);
+            }
 
             return $sale;
         });

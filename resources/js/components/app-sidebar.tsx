@@ -14,6 +14,7 @@ import { type NavGroup } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,
+    CreditCard,
     Globe,
     LayoutDashboard,
     Package,
@@ -74,6 +75,11 @@ const adminNavGroups: NavGroup[] = [
                 title: 'Sales Returns',
                 href: '/returns',
                 icon: RotateCcw,
+            },
+            {
+                title: 'Payment Methods',
+                href: '/payment-methods',
+                icon: CreditCard,
             },
         ],
     },

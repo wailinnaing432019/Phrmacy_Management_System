@@ -15,6 +15,13 @@ interface InvoiceItem {
     subtotal: number;
 }
 
+interface PaymentDetail {
+    method_name: string;
+    method_code: string;
+    amount: number;
+    transaction_ref?: string | null;
+}
+
 interface SaleData {
     id: number;
     invoice_no: string;
@@ -22,6 +29,8 @@ interface SaleData {
     received_amount: number;
     refund_amount: number;
     payment_method?: string;
+    payment_ref?: string | null;
+    payments?: PaymentDetail[];
     cashier_name?: string;
     created_at: string;
     items: InvoiceItem[];
@@ -162,6 +171,23 @@ export default function Invoice({ sale }: { sale: SaleData }) {
                             <span>PAYMENT:</span>
                             <span className="font-bold">{sale.payment_method?.toUpperCase() || 'CASH'}</span>
                         </div>
+                        {sale.payment_ref && (
+                            <div className="flex justify-between text-[9px] text-slate-700">
+                                <span>REF / TRX:</span>
+                                <span className="font-mono">{sale.payment_ref}</span>
+                            </div>
+                        )}
+                        {sale.payments && sale.payments.length > 1 && (
+                            <div className="pt-1 mt-1 border-t border-dotted border-black/40 space-y-0.5 text-[9px]">
+                                <div className="font-bold">PAYMENT BREAKDOWN:</div>
+                                {sale.payments.map((p, idx) => (
+                                    <div key={idx} className="flex justify-between pl-1">
+                                        <span>- {p.method_name} {p.transaction_ref ? `(#${p.transaction_ref})` : ''}:</span>
+                                        <span className="font-mono">{Number(p.amount).toLocaleString()} MMK</span>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </div>
 
                     <div className="my-2 border-t border-dashed border-black/80" />

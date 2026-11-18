@@ -27,6 +27,13 @@ class SaleShowResource extends JsonResource
             'received_amount' => (float) $this->received_amount,
             'refund_amount' => (float) $this->refund_amount,
             'payment_method' => $this->payment_method,
+            'payment_ref' => $this->payment_ref,
+            'payments' => $this->payments->map(fn ($p) => [
+                'method_name' => $p->payment_method_name,
+                'method_code' => $p->payment_method_code,
+                'amount' => (float) $p->amount,
+                'transaction_ref' => $p->transaction_ref,
+            ]),
             'created_at' => $this->created_at->format('d-m-Y H:i'),
             'items' => $this->items->map(fn ($item) => [
                 'id' => $item->id,

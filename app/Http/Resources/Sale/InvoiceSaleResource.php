@@ -25,6 +25,13 @@ class InvoiceSaleResource extends JsonResource
             'refund_amount' => (float) $this->refund_amount,
             'refunded_total' => (float) $this->refunded_total,
             'payment_method' => $this->payment_method,
+            'payment_ref' => $this->payment_ref,
+            'payments' => $this->payments->map(fn ($p) => [
+                'method_name' => $p->payment_method_name,
+                'method_code' => $p->payment_method_code,
+                'amount' => (float) $p->amount,
+                'transaction_ref' => $p->transaction_ref,
+            ]),
             'cashier_name' => $this->user?->name ?? 'Staff',
             'created_at' => $this->created_at,
             'items' => $this->items->map(fn ($item) => [

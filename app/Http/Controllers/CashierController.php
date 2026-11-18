@@ -18,7 +18,24 @@ class CashierController extends Controller
 
     public function index()
     {
-        return Inertia::render('cashier/Pos');
+        $paymentMethods = \App\Models\PaymentMethod::query()
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->get()
+            ->map(fn ($p) => [
+                'id' => $p->id,
+                'name' => $p->name,
+                'code' => $p->code,
+                'type' => $p->type,
+                'account_name' => $p->account_name,
+                'account_number' => $p->account_number,
+                'qr_image' => $p->qr_image ? asset('storage/'.$p->qr_image) : null,
+                'instructions' => $p->instructions,
+            ]);
+
+        return Inertia::render('cashier/Pos', [
+            'payment_methods' => $paymentMethods,
+        ]);
     }
 
     public function dashboard()

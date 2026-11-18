@@ -43,10 +43,13 @@ return Application::configure(basePath: dirname(__DIR__))
             return $request->is('api/*') || $request->expectsJson();
         });
 
-        // 2. Inertia web requests render clean Inertia Error page instead of Inertia modal iframe
+        // 2. Web requests render clean Inertia Error page
         $exceptions->respond(function (Response $response, Throwable $e, Request $request) {
-            if ($request->header('X-Inertia') && in_array($response->getStatusCode(), [500, 503, 404, 403])) {
-                if (! config('app.debug') || ! app()->environment(['local', 'testing'])) {
+            if (! $request->is('api/*') && in_array($response->getStatusCode(), [500, 503, 404, 403])) {
+                $isServerError = in_array($response->getStatusCode(), [500, 503]);
+                $showDevDetails = $isServerError && config('app.debug') && app()->environment(['local', 'testing']);
+
+                if (! $showDevDetails) {
                     return Inertia::render('error/Error', [
                         'status' => $response->getStatusCode(),
                     ])

@@ -50,6 +50,30 @@ export default function ErrorPage({ status = 500, message }: ErrorProps) {
     const currentError = errorDetails[status] || errorDetails[500];
     const IconComponent = currentError.icon;
 
+    const getAdminUrl = () => {
+        try {
+            return route('dashboard');
+        } catch {
+            return '/dashboard';
+        }
+    };
+
+    const getCashierUrl = () => {
+        try {
+            return route('cashier.pos');
+        } catch {
+            return '/cashier/pos';
+        }
+    };
+
+    const getLoginUrl = () => {
+        try {
+            return route('login');
+        } catch {
+            return '/login';
+        }
+    };
+
     return (
         <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-6 text-foreground">
             <Head title={`${status} — ${currentError.title}`} />
@@ -78,7 +102,7 @@ export default function ErrorPage({ status = 500, message }: ErrorProps) {
                 {/* Action Buttons */}
                 <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full">
                     {userRole === 'admin' && (
-                        <Link href={route('dashboard')} className="w-full sm:flex-1">
+                        <Link href={getAdminUrl()} className="w-full sm:flex-1">
                             <Button className="w-full h-10 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs flex items-center justify-center gap-2">
                                 <Home className="size-4" />
                                 <span>Admin Dashboard</span>
@@ -87,7 +111,7 @@ export default function ErrorPage({ status = 500, message }: ErrorProps) {
                     )}
 
                     {userRole === 'cashier' && (
-                        <Link href={route('cashier.pos')} className="w-full sm:flex-1">
+                        <Link href={getCashierUrl()} className="w-full sm:flex-1">
                             <Button className="w-full h-10 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs flex items-center justify-center gap-2">
                                 <Home className="size-4" />
                                 <span>POS Terminal</span>
@@ -96,7 +120,7 @@ export default function ErrorPage({ status = 500, message }: ErrorProps) {
                     )}
 
                     {!userRole && (
-                        <Link href={route('login')} className="w-full sm:flex-1">
+                        <Link href={getLoginUrl()} className="w-full sm:flex-1">
                             <Button className="w-full h-10 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs flex items-center justify-center gap-2">
                                 <ArrowLeft className="size-4" />
                                 <span>Back to Login</span>

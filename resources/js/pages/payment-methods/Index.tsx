@@ -133,7 +133,8 @@ export default function Index({ paymentMethods }: PaymentMethodsProps) {
             form.transform((data) => ({
                 ...data,
                 _method: 'put',
-            })).post(`/payment-methods/${editingItem.id}`, {
+            }));
+            form.post(`/payment-methods/${editingItem.id}`, {
                 forceFormData: true,
                 preserveScroll: true,
                 onSuccess: () => {
@@ -148,7 +149,8 @@ export default function Index({ paymentMethods }: PaymentMethodsProps) {
         } else {
             form.transform((data) => ({
                 ...data,
-            })).post('/payment-methods', {
+            }));
+            form.post('/payment-methods', {
                 forceFormData: true,
                 preserveScroll: true,
                 onSuccess: () => {

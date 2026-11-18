@@ -64,6 +64,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::get('/site-content', [SiteContentController::class, 'index'])->name('site-content.index');
     Route::put('/site-content', [SiteContentController::class, 'update'])->name('site-content.update');
 
+    Route::post('/payment-methods/{paymentMethod}', [PaymentMethodController::class, 'update'])->name('payment-methods.update.post');
     Route::resource('/payment-methods', PaymentMethodController::class)->except(['create', 'edit', 'show']);
     Route::patch('/payment-methods/{paymentMethod}/toggle', [PaymentMethodController::class, 'toggle'])->name('payment-methods.toggle');
 });

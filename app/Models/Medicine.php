@@ -20,6 +20,7 @@ class Medicine extends Model
         'name',
         'description',
         'selling_price',
+        'base_unit',
         'category_id',
         'medicine_barcode',
         'qty',
@@ -68,6 +69,11 @@ class Medicine extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function units()
+    {
+        return $this->hasMany(MedicineUnit::class);
     }
 
     // Relation: Medicine has many PurchasedItems (batches)

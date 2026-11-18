@@ -101,8 +101,30 @@ export default function Show({ medicine, purchasedItems = [] }: { medicine: any;
                                 <span className="font-medium text-muted-foreground">Retail Selling Price</span>
                                 <span className="font-bold text-primary font-mono">
                                     {Number(medicine.selling_price).toLocaleString()} MMK
+                                    <span className="text-[11px] font-normal text-muted-foreground ml-1">
+                                        / {medicine.base_unit || 'Piece'}
+                                    </span>
                                 </span>
                             </div>
+                            {medicine.packaging_units && medicine.packaging_units.length > 0 && (
+                                <div className="py-2 border-b border-border/50 space-y-1">
+                                    <span className="font-medium text-muted-foreground block text-[11px]">
+                                        Packaging Multi-Packs:
+                                    </span>
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {medicine.packaging_units.map((u: any) => (
+                                            <span
+                                                key={u.id}
+                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-muted text-[11px] font-medium border border-border"
+                                            >
+                                                <strong>{u.unit_name}</strong>
+                                                <span className="text-muted-foreground">({u.conversion_factor} {medicine.base_unit || 'units'}):</span>
+                                                <span className="font-mono font-bold text-primary">{Number(u.selling_price).toLocaleString()} MMK</span>
+                                            </span>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
                             <div className="flex justify-between py-1.5 border-b border-border/50">
                                 <span className="font-medium text-muted-foreground">Sellable Stock</span>
                                 <span className="font-bold text-foreground font-mono">{medicine.sellable_qty} units</span>

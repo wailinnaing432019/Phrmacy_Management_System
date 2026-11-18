@@ -8,6 +8,8 @@ import { route } from 'ziggy-js';
 interface SaleItem {
     id: number;
     medicine_name: string;
+    batch_no?: string | null;
+    exp_date?: string | null;
     quantity: number;
     returned_qty: number;
     unit_price: number;
@@ -118,8 +120,14 @@ export default function SaleShow({ sale }: { sale: Sale }) {
                             <tbody>
                                 {sale.items.map((item) => (
                                     <tr key={item.id} className="border-t">
-                                        <td className="px-4 py-3 font-medium text-gray-900">
-                                            {item.medicine_name}
+                                        <td className="px-4 py-3">
+                                            <div className="font-medium text-gray-900">{item.medicine_name}</div>
+                                            {(item.batch_no || item.exp_date) && (
+                                                <div className="text-xs text-muted-foreground font-mono">
+                                                    {item.batch_no && <span className="mr-2">Batch: {item.batch_no}</span>}
+                                                    {item.exp_date && <span>Exp: {item.exp_date}</span>}
+                                                </div>
+                                            )}
                                         </td>
                                         <td className="px-4 py-3 text-right">
                                             {item.quantity}

@@ -13,6 +13,7 @@ import {
 import { type NavGroup } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import {
+    AlertTriangle,
     Globe,
     LayoutDashboard,
     Package,
@@ -48,6 +49,11 @@ const adminNavGroups: NavGroup[] = [
                 title: 'Categories',
                 href: '/categories',
                 icon: Tag,
+            },
+            {
+                title: 'Expiry & Waste',
+                href: '/inventory/expiry',
+                icon: AlertTriangle,
             },
         ],
     },

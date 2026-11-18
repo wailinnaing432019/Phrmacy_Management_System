@@ -59,11 +59,12 @@ class SaleService
     public function complete(array $validated): Sale
     {
         return DB::transaction(function () use ($validated) {
-            // A cart may contain the same medicine twice; sell it as one line.
+            // A cart may contain items with different packaging units; group by medicine and unit.
             $lines = collect($validated['cart'])
-                ->groupBy('id')
+                ->groupBy(fn ($item) => ($item['id'] ?? 0).'-'.($item['unit_id'] ?? 0))
                 ->map(fn ($rows) => [
                     'id' => (int) $rows->first()['id'],
+                    'unit_id' => (int) ($rows->first()['unit_id'] ?? 0),
                     'quantity' => (int) $rows->sum('quantity'),
                 ])
                 ->values();
@@ -79,7 +80,7 @@ class SaleService
             $total = 0.0;
 
             foreach ($lines as $line) {
-                $medicine = Medicine::query()->lockForUpdate()->findOrFail($line['id']);
+                $medicine = Medicine::query()->with('units')->lockForUpdate()->findOrFail($line['id']);
 
                 if ($medicine->status === 'not_available') {
                     throw ValidationException::withMessages([
@@ -87,29 +88,40 @@ class SaleService
                     ]);
                 }
 
+                $packUnit = $line['unit_id'] > 0
+                    ? $medicine->units->firstWhere('id', $line['unit_id'])
+                    : null;
+
+                $conversion = $packUnit ? (int) $packUnit->conversion_factor : 1;
+                $unitPrice = $packUnit ? (float) $packUnit->selling_price : (float) $medicine->selling_price;
+                $unitName = $packUnit ? $packUnit->unit_name : ($medicine->base_unit ?: 'Piece');
+
+                $baseQuantityToDeduct = $line['quantity'] * $conversion;
+
                 // Prices always come from the database, never from the request.
                 $allocations = $this->inventory->deduct(
                     $medicine,
-                    $line['quantity'],
+                    $baseQuantityToDeduct,
                     StockMovement::TYPE_SALE,
                     $sale,
                     auth()->id(),
                 );
 
-                foreach ($allocations as $allocation) {
-                    $subtotal = round($allocation['quantity'] * (float) $medicine->selling_price, 2);
+                $lineSubtotal = round($line['quantity'] * $unitPrice, 2);
+                $total += $lineSubtotal;
 
-                    SaleItem::create([
-                        'sale_id' => $sale->id,
-                        'medicine_id' => $medicine->id,
-                        'purchased_item_id' => $allocation['purchased_item_id'],
-                        'quantity' => $allocation['quantity'],
-                        'unit_price' => $medicine->selling_price,
-                        'subtotal' => $subtotal,
-                    ]);
+                $primaryBatchId = $allocations[0]['purchased_item_id'] ?? null;
 
-                    $total += $subtotal;
-                }
+                SaleItem::create([
+                    'sale_id' => $sale->id,
+                    'medicine_id' => $medicine->id,
+                    'purchased_item_id' => $primaryBatchId,
+                    'quantity' => $line['quantity'],
+                    'unit_name' => $unitName,
+                    'conversion_factor' => $conversion,
+                    'unit_price' => $unitPrice,
+                    'subtotal' => $lineSubtotal,
+                ]);
             }
 
             $received = round((float) $validated['received'], 2);

@@ -35,6 +35,8 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::resource('/categories', CategoryController::class);
     Route::resource('/suppliers', SupplierController::class);
     Route::resource('/medicine-supply', MedicineSupplierController::class);
+    Route::get('/inventory/expiry', [PurchasedItemController::class, 'expiryWatchlist'])->name('inventory.expiry');
+    Route::post('/purchased-items/{id}/waste', [PurchasedItemController::class, 'recordWaste'])->name('purchased-items.waste');
     Route::put('/purchased-items/{id}', [PurchasedItemController::class, 'update'])->name('purchased-items.update');
     // Route::get('/pos/lookup/{barcode}', [POSController::class, 'lookup']);
     Route::get('/pos/invoice/{id}', [PosController::class, 'invoice']);

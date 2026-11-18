@@ -23,6 +23,8 @@ class StockMovement extends Model
 
     public const TYPE_ADJUSTMENT = 'adjustment';
 
+    public const TYPE_WASTE = 'waste';
+
     protected $fillable = [
         'medicine_id',
         'purchased_item_id',

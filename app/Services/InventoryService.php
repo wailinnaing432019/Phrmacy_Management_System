@@ -149,6 +149,49 @@ class InventoryService
     }
 
     /**
+     * Record a waste write-off for damaged or expired inventory.
+     */
+    public function recordWaste(
+        PurchasedItem $batch,
+        int $quantity,
+        string $reason,
+        ?string $note = null,
+        ?int $userId = null,
+    ): void {
+        if ($quantity < 1) {
+            throw new \InvalidArgumentException('Quantity to write off must be at least 1.');
+        }
+
+        DB::transaction(function () use ($batch, $quantity, $reason, $note, $userId) {
+            $batch = PurchasedItem::query()->lockForUpdate()->findOrFail($batch->id);
+            $available = $batch->qty - $batch->sold_qty;
+
+            if ($quantity > $available) {
+                throw new \InvalidArgumentException("Cannot write off {$quantity} items; only {$available} available in this batch.");
+            }
+
+            $batch->sold_qty += $quantity;
+            $batch->save();
+
+            $medicine = $batch->medicine()->lockForUpdate()->firstOrFail();
+            $this->syncQuantity($medicine);
+
+            $reasonText = ucfirst($reason);
+            $fullNote = $note ? "Waste [{$reasonText}]: {$note}" : "Waste write-off [{$reasonText}]";
+
+            $this->record(
+                $medicine,
+                -$quantity,
+                StockMovement::TYPE_WASTE,
+                $batch,
+                $userId,
+                $fullNote,
+                $batch->id,
+            );
+        });
+    }
+
+    /**
      * Record a manual stock correction (batch edit, inventory count, write-off).
      */
     public function recordAdjustment(

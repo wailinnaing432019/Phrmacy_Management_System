@@ -42,9 +42,55 @@ class MedicineService
 
         $sellableQty = $this->inventory->availableQuantity($medicine);
 
+        $batches = $medicine->purchasedItems()
+            ->whereColumn('qty', '>', 'sold_qty')
+            ->where(function ($query) {
+                $query->whereNull('exp_date')->orWhereDate('exp_date', '>=', today());
+            })
+            ->orderByRaw('CASE WHEN exp_date IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('exp_date')
+            ->orderBy('id')
+            ->get(['id', 'qty', 'sold_qty', 'mfd_date', 'exp_date'])
+            ->map(fn ($b) => [
+                'id' => $b->id,
+                'batch_no' => 'B'.str_pad((string) $b->id, 5, '0', STR_PAD_LEFT),
+                'available_qty' => $b->qty - $b->sold_qty,
+                'exp_date' => $b->exp_date?->format('Y-m-d'),
+                'mfd_date' => $b->mfd_date?->format('Y-m-d'),
+            ]);
+
+        $units = collect([
+            [
+                'id' => 0,
+                'unit_name' => $medicine->base_unit ?: 'Piece',
+                'conversion_factor' => 1,
+                'selling_price' => (float) $medicine->selling_price,
+                'barcode' => $medicine->medicine_barcode,
+                'is_base' => true,
+            ],
+        ]);
+
+        foreach ($medicine->units as $packUnit) {
+            $units->push([
+                'id' => $packUnit->id,
+                'unit_name' => $packUnit->unit_name,
+                'conversion_factor' => (int) $packUnit->conversion_factor,
+                'selling_price' => (float) $packUnit->selling_price,
+                'barcode' => $packUnit->barcode,
+                'is_base' => false,
+            ]);
+        }
+
+        $matchedUnit = $units->firstWhere('barcode', $barcode) ?? $units->first();
+
         return array_merge($medicine->toArray(), [
+            'base_unit' => $medicine->base_unit ?: 'Piece',
             'qty' => $sellableQty,
             'available_qty' => $sellableQty,
+            'batches' => $batches->values()->all(),
+            'fefo_batch' => $batches->first(),
+            'packaging_units' => $units->values()->all(),
+            'default_unit' => $matchedUnit,
         ]);
     }
 
@@ -70,6 +116,7 @@ class MedicineService
         $medicine = $this->medicines->query()
             ->with([
                 'category',
+                'units',
                 'purchasedItems' => function ($query) {
                     $query->orderByRaw('CASE WHEN exp_date IS NULL THEN 1 ELSE 0 END, exp_date DESC');
                 },
@@ -82,7 +129,7 @@ class MedicineService
     public function findForEdit(int $id): Medicine
     {
         /** @var Medicine $medicine */
-        $medicine = $this->medicines->query()->with('purchasedItems')->findOrFail($id);
+        $medicine = $this->medicines->query()->with(['purchasedItems', 'units'])->findOrFail($id);
 
         return $medicine;
     }
@@ -101,12 +148,27 @@ class MedicineService
                 'category_id' => $data['category_id'],
                 'description' => $data['description'],
                 'selling_price' => $data['selling_price'],
+                'base_unit' => $data['base_unit'] ?? 'Piece',
                 'qty' => $data['qty'],
                 'stock_limit' => $data['stock_limit'],
                 'medicine_barcode' => $this->generateBarcode(),
                 'image' => $image?->store('medicines', 'public') ?? '',
                 'status' => $data['status'] ?? 'available',
             ]);
+
+            // Save packaging units
+            if (! empty($data['packaging_units']) && is_array($data['packaging_units'])) {
+                foreach ($data['packaging_units'] as $u) {
+                    if (! empty($u['unit_name']) && ! empty($u['conversion_factor']) && isset($u['selling_price'])) {
+                        $medicine->units()->create([
+                            'unit_name' => $u['unit_name'],
+                            'conversion_factor' => (int) $u['conversion_factor'],
+                            'selling_price' => (float) $u['selling_price'],
+                            'barcode' => ! empty($u['barcode']) ? $u['barcode'] : null,
+                        ]);
+                    }
+                }
+            }
 
             $batch = PurchasedItem::create([
                 'medicine_id' => $medicine->id,
@@ -150,10 +212,26 @@ class MedicineService
                 'category_id' => $data['category_id'],
                 'description' => $data['description'],
                 'selling_price' => $data['selling_price'],
+                'base_unit' => $data['base_unit'] ?? ($medicine->base_unit ?: 'Piece'),
                 'stock_limit' => $data['stock_limit'],
                 'image' => $filePath,
                 'status' => $data['status'] ?? 'available',
             ]);
+
+            // Sync packaging units
+            if (isset($data['packaging_units']) && is_array($data['packaging_units'])) {
+                $medicine->units()->delete();
+                foreach ($data['packaging_units'] as $u) {
+                    if (! empty($u['unit_name']) && ! empty($u['conversion_factor']) && isset($u['selling_price'])) {
+                        $medicine->units()->create([
+                            'unit_name' => $u['unit_name'],
+                            'conversion_factor' => (int) $u['conversion_factor'],
+                            'selling_price' => (float) $u['selling_price'],
+                            'barcode' => ! empty($u['barcode']) ? $u['barcode'] : null,
+                        ]);
+                    }
+                }
+            }
 
             return $medicine;
         });

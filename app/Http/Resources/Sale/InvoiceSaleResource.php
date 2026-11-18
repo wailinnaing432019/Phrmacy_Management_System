@@ -32,6 +32,9 @@ class InvoiceSaleResource extends JsonResource
                 'medicine' => [
                     'name' => $item->medicine?->name ?? 'Unknown',
                 ],
+                'batch_no' => $item->purchasedItem ? 'B'.str_pad((string) $item->purchased_item_id, 5, '0', STR_PAD_LEFT) : null,
+                'exp_date' => $item->purchasedItem?->exp_date?->format('d/m/Y'),
+                'unit_name' => $item->unit_name,
                 'quantity' => $item->quantity,
                 'unit_price' => (float) $item->unit_price,
                 'subtotal' => (float) $item->subtotal,

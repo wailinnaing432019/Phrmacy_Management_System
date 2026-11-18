@@ -81,6 +81,7 @@ class SaleController extends Controller
             'cart' => 'required|array|min:1',
             'cart.*.id' => 'required|integer|exists:medicines,id',
             'cart.*.quantity' => 'required|integer|min:1',
+            'cart.*.unit_id' => 'nullable|integer',
             'received' => 'required|numeric|min:0',
         ]);
 

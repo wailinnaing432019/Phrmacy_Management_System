@@ -65,8 +65,25 @@ class MedicineRepository extends BaseRepository implements MedicineRepositoryInt
     {
         /** @var Medicine|null $medicine */
         $medicine = $this->query()
+            ->with('units')
             ->where('medicine_barcode', $barcode)
             ->first();
+
+        if (! $medicine) {
+            $medicine = $this->query()
+                ->with('units')
+                ->whereHas('units', function ($q) use ($barcode) {
+                    $q->where('barcode', $barcode);
+                })
+                ->first();
+        }
+
+        if (! $medicine && is_numeric($barcode)) {
+            $medicine = $this->query()
+                ->with('units')
+                ->where('id', $barcode)
+                ->first();
+        }
 
         return $medicine;
     }

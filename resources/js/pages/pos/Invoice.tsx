@@ -7,6 +7,9 @@ interface InvoiceItem {
     medicine: {
         name: string;
     };
+    batch_no?: string | null;
+    exp_date?: string | null;
+    unit_name?: string | null;
     quantity: number;
     unit_price: number;
     subtotal: number;
@@ -175,9 +178,15 @@ export default function Invoice({ sale }: { sale: SaleData }) {
                                 <div className="font-bold text-[11px] leading-tight">
                                     {item.medicine.name}
                                 </div>
+                                {(item.batch_no || item.exp_date) && (
+                                    <div className="text-[9px] text-slate-600 font-mono flex items-center gap-2">
+                                        {item.batch_no && <span>Batch: {item.batch_no}</span>}
+                                        {item.exp_date && <span>Exp: {item.exp_date}</span>}
+                                    </div>
+                                )}
                                 <div className="flex justify-between text-[10px] text-slate-700">
                                     <span>
-                                        {item.quantity} x {Number(item.unit_price).toLocaleString()}
+                                        {item.quantity} {item.unit_name || ''} x {Number(item.unit_price).toLocaleString()}
                                     </span>
                                     <span className="font-semibold text-black">
                                         {Number(item.subtotal).toLocaleString()} MMK

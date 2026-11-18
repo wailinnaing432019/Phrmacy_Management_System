@@ -91,6 +91,7 @@ class MedicineController extends Controller
             ],
             'category_id' => 'required|exists:categories,id',
             'description' => 'nullable|string',
+            'base_unit' => 'nullable|string|max:50',
             'selling_price' => 'required|numeric|min:0',
             'qty' => 'required|integer|min:1',
             'stock_limit' => 'required|integer|min:0|lt:qty',
@@ -99,6 +100,11 @@ class MedicineController extends Controller
             'status' => 'nullable|in:available,not_available',
             'mfd_date' => 'required|date',
             'exp_date' => 'required|date|after:mfd_date',
+            'packaging_units' => 'nullable|array',
+            'packaging_units.*.unit_name' => 'required|string|max:50',
+            'packaging_units.*.conversion_factor' => 'required|integer|min:2',
+            'packaging_units.*.selling_price' => 'required|numeric|min:0',
+            'packaging_units.*.barcode' => 'nullable|string|max:64',
         ], [
             'stock_limit.lt' => 'Stock limit must be less than quantity.',
         ]);
@@ -160,10 +166,16 @@ class MedicineController extends Controller
             ],
             'category_id' => 'required|exists:categories,id',
             'description' => 'nullable|string',
+            'base_unit' => 'nullable|string|max:50',
             'selling_price' => 'required|numeric|min:0',
             'stock_limit' => 'required|integer|min:0',
             'image' => 'nullable|image|max:2048',
             'status' => 'nullable|in:available,not_available',
+            'packaging_units' => 'nullable|array',
+            'packaging_units.*.unit_name' => 'required|string|max:50',
+            'packaging_units.*.conversion_factor' => 'required|integer|min:2',
+            'packaging_units.*.selling_price' => 'required|numeric|min:0',
+            'packaging_units.*.barcode' => 'nullable|string|max:64',
         ]);
 
         try {

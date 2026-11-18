@@ -15,6 +15,7 @@ import {
     Pill,
     Plus,
     Receipt,
+    ShieldAlert,
     ShieldCheck,
     ShoppingBag,
     TrendingDown,
@@ -403,10 +404,19 @@ export default function Dashboard({
                             </div>
                         </div>
 
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-3 py-1 text-xs font-semibold text-foreground">
-                            <span>{medicine_alerts.length}</span>
-                            <span className="text-muted-foreground">Alerts</span>
-                        </span>
+                        <div className="flex items-center gap-2">
+                            <Link
+                                href="/inventory/expiry"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-primary/20 bg-primary/5 text-xs font-semibold text-primary hover:bg-primary/10 transition-colors"
+                            >
+                                <ShieldAlert className="size-3.5" />
+                                <span>Manage Waste & Expiry</span>
+                            </Link>
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-3 py-1 text-xs font-semibold text-foreground">
+                                <span>{medicine_alerts.length}</span>
+                                <span className="text-muted-foreground">Alerts</span>
+                            </span>
+                        </div>
                     </div>
 
                     {medicine_alerts.length > 0 ? (

@@ -29,26 +29,53 @@ import { useEffect, useRef, useState } from 'react';
 import BarcodeScannerComponent from 'react-qr-barcode-scanner';
 import { toast } from 'sonner';
 
+type PackagingUnit = {
+    id: number;
+    unit_name: string;
+    conversion_factor: number;
+    selling_price: number;
+    barcode?: string | null;
+    is_base: boolean;
+};
+
+type BatchInfo = {
+    id: number;
+    batch_no: string;
+    available_qty: number;
+    exp_date: string | null;
+    mfd_date: string | null;
+};
+
 type Medicine = {
     id: number;
     name: string;
     category: string;
     description: string;
     selling_price: number;
+    base_unit?: string;
     qty: number;
     medicine_barcode: string;
     available_qty: number;
+    batches?: BatchInfo[];
+    fefo_batch?: BatchInfo | null;
+    packaging_units?: PackagingUnit[];
+    default_unit?: PackagingUnit;
 };
 
 type CartItem = {
     id: number;
     name?: string;
     selling_price?: number;
+    base_unit?: string;
     quantity: number;
     qty?: number;
     available_qty?: number;
     medicine_barcode?: string;
     tempBarcode: string;
+    batches?: BatchInfo[];
+    fefo_batch?: BatchInfo | null;
+    packaging_units?: PackagingUnit[];
+    selected_unit?: PackagingUnit;
 };
 
 type QuantityInputProps = {
@@ -167,6 +194,14 @@ export default function POS() {
                 return;
             }
 
+            const defaultUnit: PackagingUnit = medicine.default_unit || medicine.packaging_units?.[0] || {
+                id: 0,
+                unit_name: medicine.base_unit || 'Piece',
+                conversion_factor: 1,
+                selling_price: medicine.selling_price,
+                is_base: true,
+            };
+
             const productRows = current.filter((item) => item.name);
 
             commitCart([
@@ -177,6 +212,9 @@ export default function POS() {
                     qty: available,
                     quantity: 1,
                     tempBarcode: '',
+                    selling_price: defaultUnit.selling_price,
+                    selected_unit: defaultUnit,
+                    packaging_units: medicine.packaging_units || [defaultUnit],
                 },
                 createBlankRow(),
             ]);
@@ -184,6 +222,21 @@ export default function POS() {
         } catch {
             toast.error(`Barcode "${code}" not found`);
         }
+    };
+
+    const selectItemUnit = (id: number, unit: PackagingUnit) => {
+        const current = cartRef.current;
+        commitCart(
+            current.map((item) =>
+                item.id === id
+                    ? {
+                          ...item,
+                          selected_unit: unit,
+                          selling_price: unit.selling_price,
+                      }
+                    : item,
+            ),
+        );
     };
 
     const handleScan = (_err: unknown, result?: { getText: () => string }) => {
@@ -281,7 +334,11 @@ export default function POS() {
         router.post(
             '/cashier/pos/complete-sale',
             {
-                cart: finalCart.map((item) => ({ id: item.id, quantity: item.quantity })),
+                cart: finalCart.map((item) => ({
+                    id: item.id,
+                    quantity: item.quantity,
+                    unit_id: item.selected_unit?.id ?? 0,
+                })),
                 total: currentTotal,
                 received: receivedAmount,
                 refund: receivedAmount - currentTotal,
@@ -476,11 +533,45 @@ export default function POS() {
                                                 {/* Medicine Name & Stock */}
                                                 <TableCell>
                                                     {item.name ? (
-                                                        <div className="space-y-0.5">
+                                                        <div className="space-y-1">
                                                             <p className="font-bold text-sm text-foreground">{item.name}</p>
-                                                            <span className="text-xs text-muted-foreground">
-                                                                Available: {item.available_qty ?? 0}
-                                                            </span>
+                                                            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                                                                <span className="text-muted-foreground">
+                                                                    Available: <strong className="text-foreground">{item.available_qty ?? 0} {item.base_unit || 'Units'}</strong>
+                                                                </span>
+                                                                {item.fefo_batch && (
+                                                                    <span
+                                                                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-mono text-[10px] font-medium border border-emerald-500/20"
+                                                                        title={`Dispatched via FEFO (Earliest Expiry: ${item.fefo_batch.exp_date || 'N/A'})`}
+                                                                    >
+                                                                        FEFO: {item.fefo_batch.batch_no} ({item.fefo_batch.exp_date || 'No Exp'})
+                                                                    </span>
+                                                                )}
+                                                            </div>
+
+                                                            {/* Packaging Unit Switcher (e.g. [Tablet] [Strip] [Box]) */}
+                                                            {item.packaging_units && item.packaging_units.length > 1 && (
+                                                                <div className="flex flex-wrap items-center gap-1 pt-1">
+                                                                    {item.packaging_units.map((unit) => {
+                                                                        const isSelected = (item.selected_unit?.id ?? 0) === unit.id;
+                                                                        return (
+                                                                            <button
+                                                                                key={unit.id}
+                                                                                type="button"
+                                                                                onClick={() => selectItemUnit(item.id, unit)}
+                                                                                className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all border ${
+                                                                                    isSelected
+                                                                                        ? 'bg-primary text-primary-foreground border-primary shadow-xs'
+                                                                                        : 'bg-muted/70 text-muted-foreground border-border hover:bg-muted hover:text-foreground'
+                                                                                }`}
+                                                                                title={`${unit.unit_name}: ${unit.conversion_factor}x base units (${Number(unit.selling_price).toLocaleString()} MMK)`}
+                                                                            >
+                                                                                {unit.unit_name}
+                                                                            </button>
+                                                                        );
+                                                                    })}
+                                                                </div>
+                                                            )}
                                                         </div>
                                                     ) : (
                                                         <span className="text-xs text-muted-foreground italic">— Empty row —</span>
@@ -520,10 +611,21 @@ export default function POS() {
                                                 </TableCell>
 
                                                 {/* Unit Price */}
-                                                <TableCell className="text-right font-mono text-sm">
-                                                    {item.selling_price !== undefined
-                                                        ? `${Number(item.selling_price).toLocaleString()} MMK`
-                                                        : '—'}
+                                                <TableCell className="text-right font-mono text-xs">
+                                                    {item.selling_price !== undefined ? (
+                                                        <div>
+                                                            <div className="font-bold text-foreground">
+                                                                {Number(item.selling_price).toLocaleString()} MMK
+                                                            </div>
+                                                            {item.selected_unit && (
+                                                                <div className="text-[10px] text-muted-foreground">
+                                                                    /{item.selected_unit.unit_name}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    ) : (
+                                                        '—'
+                                                    )}
                                                 </TableCell>
 
                                                 {/* Subtotal */}

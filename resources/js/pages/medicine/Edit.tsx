@@ -24,7 +24,9 @@ import {
     LoaderCircle,
     Package,
     Pill,
+    Plus,
     Save,
+    Trash2,
     UploadCloud,
 } from 'lucide-react';
 import { FormEventHandler, useState } from 'react';
@@ -34,17 +36,27 @@ type Category = {
     name: string;
 };
 
+type PackagingUnitRow = {
+    id?: number;
+    unit_name: string;
+    conversion_factor: number;
+    selling_price: number;
+    barcode?: string;
+};
+
 type Medicine = {
     id: number;
     name: string;
     category_id: number;
     description: string;
     selling_price: number;
+    base_unit?: string;
     qty: number;
     medicine_barcode: string;
     image: string | null;
     stock_limit: number;
     status: string;
+    packaging_units?: PackagingUnitRow[];
 };
 
 export default function Edit({
@@ -58,15 +70,41 @@ export default function Edit({
         name: medicine.name,
         category_id: String(medicine.category_id),
         description: medicine.description || '',
+        base_unit: medicine.base_unit || 'Tablet',
         selling_price: medicine.selling_price,
         qty: medicine.qty,
         medicine_barcode: medicine.medicine_barcode || '',
         image: null as File | null,
         stock_limit: medicine.stock_limit,
         status: medicine.status,
+        packaging_units: medicine.packaging_units || [],
     });
 
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+    const addPackagingUnit = () => {
+        setData('packaging_units', [
+            ...data.packaging_units,
+            { unit_name: '', conversion_factor: 10, selling_price: 0, barcode: '' },
+        ]);
+    };
+
+    const updatePackagingUnit = (
+        index: number,
+        field: keyof PackagingUnitRow,
+        value: string | number,
+    ) => {
+        const updated = [...data.packaging_units];
+        updated[index] = { ...updated[index], [field]: value };
+        setData('packaging_units', updated);
+    };
+
+    const removePackagingUnit = (index: number) => {
+        setData(
+            'packaging_units',
+            data.packaging_units.filter((_, i) => i !== index),
+        );
+    };
 
     const handleImageChange = (file: File | null) => {
         setData('image', file);
@@ -233,7 +271,7 @@ export default function Edit({
                             <CardContent className="grid gap-4 sm:grid-cols-2 pt-4">
                                 <div className="space-y-1.5">
                                     <Label htmlFor="selling_price" className="text-xs font-semibold">
-                                        Retail Selling Price (MMK) <span className="text-destructive">*</span>
+                                        Base Unit Selling Price (MMK) <span className="text-destructive">*</span>
                                     </Label>
                                     <Input
                                         id="selling_price"
@@ -245,6 +283,21 @@ export default function Edit({
                                         required
                                     />
                                     <InputError message={errors.selling_price} />
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="base_unit" className="text-xs font-semibold">
+                                        Base Unit Name (Smallest Unit) <span className="text-destructive">*</span>
+                                    </Label>
+                                    <Input
+                                        id="base_unit"
+                                        value={data.base_unit}
+                                        onChange={(e) => setData('base_unit', e.target.value)}
+                                        placeholder="e.g. Tablet, Capsule, Bottle, Tube, Piece"
+                                        className="rounded-xl"
+                                        required
+                                    />
+                                    <InputError message={errors.base_unit} />
                                 </div>
 
                                 <div className="space-y-1.5">
@@ -262,22 +315,98 @@ export default function Edit({
                                     <InputError message={errors.stock_limit} />
                                 </div>
 
-                                <div className="space-y-1.5 sm:col-span-2">
+                                <div className="space-y-1.5">
                                     <Label htmlFor="qty" className="text-xs font-semibold text-muted-foreground">
-                                        Current Total Stock (Read-only)
+                                        Current Total Stock ({data.base_unit || 'units'})
                                     </Label>
                                     <div className="flex items-center gap-2">
                                         <Input
                                             id="qty"
                                             disabled
-                                            value={`${data.qty} units`}
+                                            value={`${data.qty} ${data.base_unit || 'units'}`}
                                             className="rounded-xl bg-muted/50 font-mono text-muted-foreground"
                                         />
-                                        <span className="text-xs text-muted-foreground">
-                                            (Use <em>Restock</em> in the medicine table to add batches)
-                                        </span>
                                     </div>
                                 </div>
+                            </CardContent>
+                        </Card>
+
+                        {/* Packaging & Multi-Unit Card */}
+                        <Card className="rounded-2xl border-border/80 shadow-xs">
+                            <CardHeader className="pb-3 border-b border-border/60">
+                                <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-2">
+                                        <Package className="size-4 text-primary" />
+                                        <CardTitle className="text-base font-bold">Packaging Units (Box / Strip)</CardTitle>
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={addPackagingUnit}
+                                        className="h-8 gap-1 text-xs"
+                                    >
+                                        <Plus className="size-3.5" />
+                                        <span>Add Unit</span>
+                                    </Button>
+                                </div>
+                                <CardDescription className="text-xs">
+                                    Optional multi-pack options (e.g. 1 Strip = 10 {data.base_unit || 'Tablets'}, 1 Box = 100 {data.base_unit || 'Tablets'}) for POS selection.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent className="pt-4 space-y-3">
+                                {data.packaging_units.map((unit, index) => (
+                                    <div key={index} className="flex flex-col sm:flex-row items-center gap-3 p-3 rounded-xl border bg-muted/30">
+                                        <div className="flex-1 w-full space-y-1">
+                                            <Label className="text-[11px] font-semibold">Unit Name (e.g. Strip, Box)</Label>
+                                            <Input
+                                                placeholder="e.g. Strip"
+                                                value={unit.unit_name}
+                                                onChange={(e) => updatePackagingUnit(index, 'unit_name', e.target.value)}
+                                                className="h-8 text-xs rounded-lg"
+                                                required
+                                            />
+                                        </div>
+                                        <div className="w-full sm:w-36 space-y-1">
+                                            <Label className="text-[11px] font-semibold">Contains ({data.base_unit || 'Units'})</Label>
+                                            <Input
+                                                type="number"
+                                                min={2}
+                                                placeholder="10"
+                                                value={unit.conversion_factor || ''}
+                                                onChange={(e) => updatePackagingUnit(index, 'conversion_factor', parseInt(e.target.value, 10) || 1)}
+                                                className="h-8 text-xs font-mono rounded-lg"
+                                                required
+                                            />
+                                        </div>
+                                        <div className="w-full sm:w-36 space-y-1">
+                                            <Label className="text-[11px] font-semibold">Selling Price (MMK)</Label>
+                                            <Input
+                                                type="number"
+                                                placeholder="1500"
+                                                value={unit.selling_price || ''}
+                                                onChange={(e) => updatePackagingUnit(index, 'selling_price', parseFloat(e.target.value) || 0)}
+                                                className="h-8 text-xs font-mono rounded-lg"
+                                                required
+                                            />
+                                        </div>
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon"
+                                            onClick={() => removePackagingUnit(index)}
+                                            className="size-8 text-destructive hover:bg-destructive/10 shrink-0 self-end sm:self-center"
+                                            title="Remove packaging unit"
+                                        >
+                                            <Trash2 className="size-4" />
+                                        </Button>
+                                    </div>
+                                ))}
+                                {data.packaging_units.length === 0 && (
+                                    <p className="text-xs text-muted-foreground italic">
+                                        No extra packaging units configured. This medicine will sell exclusively by its base unit ({data.base_unit || 'Piece'}).
+                                    </p>
+                                )}
                             </CardContent>
                         </Card>
                     </div>

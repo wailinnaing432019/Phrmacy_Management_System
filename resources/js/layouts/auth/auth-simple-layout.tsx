@@ -1,6 +1,6 @@
 import AppLogoIcon from '@/components/app-logo-icon';
 import { Link } from '@inertiajs/react';
-import { type PropsWithChildren } from 'react';
+import { type PropsWithChildren, useEffect } from 'react';
 
 interface AuthLayoutProps {
     name?: string;
@@ -9,6 +9,11 @@ interface AuthLayoutProps {
 }
 
 export default function AuthSimpleLayout({ children, title, description }: PropsWithChildren<AuthLayoutProps>) {
+    useEffect(() => {
+        // Ensure Radix UI backdrop pointer-events lock is completely removed upon reaching auth pages
+        document.body.style.removeProperty('pointer-events');
+    }, []);
+
     return (
         <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-background p-6 md:p-10">
             <div className="w-full max-w-sm">

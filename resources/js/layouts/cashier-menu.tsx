@@ -63,11 +63,26 @@ export default function CashierMenu() {
         return currentPath === href || currentPath.startsWith(href + '/');
     };
 
+    const executeLogout = () => {
+        document.body.style.removeProperty('pointer-events');
+        router.post(
+            route('logout'),
+            {},
+            {
+                onFinish: () => {
+                    document.body.style.removeProperty('pointer-events');
+                    window.location.href = '/login';
+                },
+            },
+        );
+    };
+
     const handleLogout = () => {
+        document.body.style.removeProperty('pointer-events');
         if (activeShift) {
             setShowLogoutConfirm(true);
         } else {
-            router.post(route('logout'));
+            executeLogout();
         }
     };
 
@@ -161,7 +176,10 @@ export default function CashierMenu() {
                             </DropdownMenuLabel>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
-                                onClick={handleLogout}
+                                onSelect={(e) => {
+                                    e.preventDefault();
+                                    handleLogout();
+                                }}
                                 className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive"
                             >
                                 <LogOut className="mr-2 size-4" />
@@ -173,7 +191,15 @@ export default function CashierMenu() {
             </div>
 
             {/* Shift Logout Confirmation Dialog */}
-            <Dialog open={showLogoutConfirm} onOpenChange={setShowLogoutConfirm}>
+            <Dialog
+                open={showLogoutConfirm}
+                onOpenChange={(open) => {
+                    setShowLogoutConfirm(open);
+                    if (!open) {
+                        document.body.style.removeProperty('pointer-events');
+                    }
+                }}
+            >
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
                         <div className="flex items-center gap-2">
@@ -212,6 +238,7 @@ export default function CashierMenu() {
                         <Button
                             type="button"
                             onClick={() => {
+                                document.body.style.removeProperty('pointer-events');
                                 setShowLogoutConfirm(false);
                                 if (activeShift) {
                                     router.visit(`/cashier/shifts/${activeShift.id}`);
@@ -227,7 +254,10 @@ export default function CashierMenu() {
                             <Button
                                 type="button"
                                 variant="outline"
-                                onClick={() => setShowLogoutConfirm(false)}
+                                onClick={() => {
+                                    document.body.style.removeProperty('pointer-events');
+                                    setShowLogoutConfirm(false);
+                                }}
                                 className="h-9 rounded-xl text-xs cursor-pointer"
                             >
                                 Cancel (မထွက်တော့ပါ)
@@ -236,8 +266,9 @@ export default function CashierMenu() {
                                 type="button"
                                 variant="destructive"
                                 onClick={() => {
+                                    document.body.style.removeProperty('pointer-events');
                                     setShowLogoutConfirm(false);
-                                    router.post(route('logout'));
+                                    executeLogout();
                                 }}
                                 className="h-9 rounded-xl font-bold text-xs cursor-pointer"
                             >

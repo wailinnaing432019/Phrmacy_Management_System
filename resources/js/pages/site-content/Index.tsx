@@ -193,15 +193,15 @@ export default function SiteContentIndex({ contents }: Props) {
 
             <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
                 {/* Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/80">
                     <div>
                         <div className="flex items-center gap-2">
-                            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+                            <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
                                 <Globe className="w-4 h-4" />
                             </div>
-                            <h1 className="text-xl font-bold text-slate-900">Website Content Management</h1>
+                            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">Website Content Management</h1>
                         </div>
-                        <p className="text-xs text-slate-500 mt-1">
+                        <p className="text-xs text-muted-foreground mt-1">
                             Configure customer web portal content with strict row limits to prevent design breakages.
                         </p>
                     </div>
@@ -210,7 +210,7 @@ export default function SiteContentIndex({ contents }: Props) {
                         type="button"
                         onClick={handleSubmit}
                         disabled={processing}
-                        className="bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm flex items-center gap-2 text-xs"
+                        className="bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs flex items-center gap-2 text-xs font-bold rounded-xl cursor-pointer"
                     >
                         <Save className="w-4 h-4" />
                         <span>{processing ? 'Saving...' : 'Save All Changes'}</span>
@@ -218,7 +218,7 @@ export default function SiteContentIndex({ contents }: Props) {
                 </div>
 
                 {/* Tab Navigation */}
-                <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-slate-200">
+                <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-border/80">
                     {[
                         { id: 'mission-vision', label: 'Mission & Vision', icon: Target },
                         { id: 'contact', label: 'Contact Session', icon: PhoneCall },
@@ -233,10 +233,10 @@ export default function SiteContentIndex({ contents }: Props) {
                                 key={tab.id}
                                 type="button"
                                 onClick={() => setActiveTab(tab.id as any)}
-                                className={`px-4 py-2 rounded-t-lg text-xs font-semibold flex items-center gap-2 border-b-2 transition-colors whitespace-nowrap ${
+                                className={`px-4 py-2.5 rounded-t-xl text-xs font-semibold flex items-center gap-2 border-b-2 transition-all whitespace-nowrap cursor-pointer ${
                                     active
-                                        ? 'border-primary text-primary bg-primary/5'
-                                        : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+                                        ? 'border-primary text-primary bg-primary/10'
+                                        : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/40'
                                 }`}
                             >
                                 <Icon className="w-4 h-4" />
@@ -252,24 +252,24 @@ export default function SiteContentIndex({ contents }: Props) {
                     {activeTab === 'mission-vision' && (
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                             {/* Mission Card */}
-                            <Card className="border-primary/20 shadow-xs">
-                                <CardHeader className="bg-primary/5 pb-4 border-b border-primary/10">
+                            <Card className="rounded-2xl border-border/80 shadow-xs">
+                                <CardHeader className="bg-primary/5 pb-4 border-b border-border/60 rounded-t-2xl">
                                     <div className="flex items-center justify-between">
-                                        <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+                                        <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
                                             <Target className="w-4 h-4 text-primary" />
                                             <span>Our Mission</span>
                                         </CardTitle>
-                                        <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-primary/10 text-primary">
+                                        <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/30">
                                             Max 4 Bullet Points
                                         </span>
                                     </div>
-                                    <CardDescription className="text-xs">
+                                    <CardDescription className="text-xs text-muted-foreground">
                                         Defines the core purpose shown on the customer storefront.
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent className="p-5 space-y-4">
                                     <div>
-                                        <Label className="text-xs font-semibold text-slate-700">Mission Title</Label>
+                                        <Label className="text-xs font-semibold text-foreground">Mission Title</Label>
                                         <Input
                                             value={data.mission.title}
                                             onChange={(e) => setData('mission', { ...data.mission, title: e.target.value })}
@@ -279,7 +279,7 @@ export default function SiteContentIndex({ contents }: Props) {
                                     </div>
 
                                     <div>
-                                        <Label className="text-xs font-semibold text-slate-700">Mission Description</Label>
+                                        <Label className="text-xs font-semibold text-foreground">Mission Description</Label>
                                         <Textarea
                                             rows={3}
                                             value={data.mission.description}
@@ -289,9 +289,9 @@ export default function SiteContentIndex({ contents }: Props) {
                                         />
                                     </div>
 
-                                    <div className="space-y-2 pt-2 border-t border-slate-100">
+                                    <div className="space-y-2 pt-2 border-t border-border/60">
                                         <div className="flex items-center justify-between">
-                                            <Label className="text-xs font-semibold text-slate-700">
+                                            <Label className="text-xs font-semibold text-foreground">
                                                 Key Commitments ({data.mission.points.length}/4)
                                             </Label>
                                             {data.mission.points.length < 4 && (
@@ -300,7 +300,7 @@ export default function SiteContentIndex({ contents }: Props) {
                                                     variant="outline"
                                                     size="sm"
                                                     onClick={addMissionPoint}
-                                                    className="h-7 text-[11px] gap-1 text-primary border-primary/30 hover:bg-primary/10"
+                                                    className="h-7 text-[11px] gap-1 text-primary border-primary/30 hover:bg-primary/10 rounded-lg cursor-pointer"
                                                 >
                                                     <Plus className="w-3 h-3" />
                                                     <span>Add Point</span>
@@ -311,7 +311,7 @@ export default function SiteContentIndex({ contents }: Props) {
                                         <div className="space-y-2">
                                             {data.mission.points.map((pt, idx) => (
                                                 <div key={idx} className="flex items-center gap-2">
-                                                    <span className="text-xs font-mono font-bold text-slate-400 w-5">
+                                                    <span className="text-xs font-mono font-bold text-muted-foreground w-5">
                                                         {idx + 1}.
                                                     </span>
                                                     <Input
@@ -330,7 +330,7 @@ export default function SiteContentIndex({ contents }: Props) {
                                                         variant="ghost"
                                                         size="sm"
                                                         onClick={() => removeMissionPoint(idx)}
-                                                        className="h-8 w-8 p-0 text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                                                        className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg cursor-pointer"
                                                     >
                                                         <Trash2 className="w-3.5 h-3.5" />
                                                     </Button>
@@ -342,24 +342,24 @@ export default function SiteContentIndex({ contents }: Props) {
                             </Card>
 
                             {/* Vision Card */}
-                            <Card className="border-cyan-200 shadow-xs">
-                                <CardHeader className="bg-cyan-50/40 pb-4 border-b border-cyan-100">
+                            <Card className="rounded-2xl border-border/80 shadow-xs">
+                                <CardHeader className="bg-cyan-500/5 pb-4 border-b border-border/60 rounded-t-2xl">
                                     <div className="flex items-center justify-between">
-                                        <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
-                                            <Eye className="w-4 h-4 text-cyan-600" />
+                                        <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
+                                            <Eye className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
                                             <span>Our Vision</span>
                                         </CardTitle>
-                                        <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-cyan-100 text-cyan-800">
+                                        <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30">
                                             Max 4 Bullet Points
                                         </span>
                                     </div>
-                                    <CardDescription className="text-xs">
-                                        Future roadmap & goals for customer healthcare services.
+                                    <CardDescription className="text-xs text-muted-foreground">
+                                        Future roadmap &amp; goals for customer healthcare services.
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent className="p-5 space-y-4">
                                     <div>
-                                        <Label className="text-xs font-semibold text-slate-700">Vision Title</Label>
+                                        <Label className="text-xs font-semibold text-foreground">Vision Title</Label>
                                         <Input
                                             value={data.vision.title}
                                             onChange={(e) => setData('vision', { ...data.vision, title: e.target.value })}
@@ -369,7 +369,7 @@ export default function SiteContentIndex({ contents }: Props) {
                                     </div>
 
                                     <div>
-                                        <Label className="text-xs font-semibold text-slate-700">Vision Description</Label>
+                                        <Label className="text-xs font-semibold text-foreground">Vision Description</Label>
                                         <Textarea
                                             rows={3}
                                             value={data.vision.description}
@@ -379,9 +379,9 @@ export default function SiteContentIndex({ contents }: Props) {
                                         />
                                     </div>
 
-                                    <div className="space-y-2 pt-2 border-t border-slate-100">
+                                    <div className="space-y-2 pt-2 border-t border-border/60">
                                         <div className="flex items-center justify-between">
-                                            <Label className="text-xs font-semibold text-slate-700">
+                                            <Label className="text-xs font-semibold text-foreground">
                                                 Vision Pillars ({data.vision.points.length}/4)
                                             </Label>
                                             {data.vision.points.length < 4 && (
@@ -390,7 +390,7 @@ export default function SiteContentIndex({ contents }: Props) {
                                                     variant="outline"
                                                     size="sm"
                                                     onClick={addVisionPoint}
-                                                    className="h-7 text-[11px] gap-1 text-cyan-700 border-cyan-300 hover:bg-cyan-50"
+                                                    className="h-7 text-[11px] gap-1 text-cyan-600 dark:text-cyan-400 border-cyan-500/30 hover:bg-cyan-500/10 rounded-lg cursor-pointer"
                                                 >
                                                     <Plus className="w-3 h-3" />
                                                     <span>Add Point</span>
@@ -401,7 +401,7 @@ export default function SiteContentIndex({ contents }: Props) {
                                         <div className="space-y-2">
                                             {data.vision.points.map((pt, idx) => (
                                                 <div key={idx} className="flex items-center gap-2">
-                                                    <span className="text-xs font-mono font-bold text-slate-400 w-5">
+                                                    <span className="text-xs font-mono font-bold text-muted-foreground w-5">
                                                         {idx + 1}.
                                                     </span>
                                                     <Input
@@ -420,7 +420,7 @@ export default function SiteContentIndex({ contents }: Props) {
                                                         variant="ghost"
                                                         size="sm"
                                                         onClick={() => removeVisionPoint(idx)}
-                                                        className="h-8 w-8 p-0 text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                                                        className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg cursor-pointer"
                                                     >
                                                         <Trash2 className="w-3.5 h-3.5" />
                                                     </Button>
@@ -435,20 +435,20 @@ export default function SiteContentIndex({ contents }: Props) {
 
                     {/* TAB 2: Contact Session */}
                     {activeTab === 'contact' && (
-                        <Card className="shadow-xs">
-                            <CardHeader className="bg-slate-50/60 pb-4 border-b border-slate-100">
-                                <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+                        <Card className="rounded-2xl border-border/80 shadow-xs">
+                            <CardHeader className="bg-muted/40 pb-4 border-b border-border/60 rounded-t-2xl">
+                                <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
                                     <PhoneCall className="w-4 h-4 text-primary" />
                                     <span>Contact Session Data</span>
                                 </CardTitle>
-                                <CardDescription className="text-xs">
+                                <CardDescription className="text-xs text-muted-foreground">
                                     Display hotline, clinical branch address, and operating hours across the customer app.
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="p-6 space-y-4">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
-                                        <Label className="text-xs font-semibold text-slate-700">Hotline Phone Number *</Label>
+                                        <Label className="text-xs font-semibold text-foreground">Hotline Phone Number *</Label>
                                         <Input
                                             value={data.contact.hotline}
                                             onChange={(e) => setData('contact', { ...data.contact, hotline: e.target.value })}
@@ -459,7 +459,7 @@ export default function SiteContentIndex({ contents }: Props) {
                                     </div>
 
                                     <div>
-                                        <Label className="text-xs font-semibold text-slate-700">Support Email Address *</Label>
+                                        <Label className="text-xs font-semibold text-foreground">Support Email Address *</Label>
                                         <Input
                                             type="email"
                                             value={data.contact.email}
@@ -472,7 +472,7 @@ export default function SiteContentIndex({ contents }: Props) {
                                 </div>
 
                                 <div>
-                                    <Label className="text-xs font-semibold text-slate-700">Flagship Pharmacy Address *</Label>
+                                    <Label className="text-xs font-semibold text-foreground">Flagship Pharmacy Address *</Label>
                                     <Input
                                         value={data.contact.address}
                                         onChange={(e) => setData('contact', { ...data.contact, address: e.target.value })}
@@ -484,7 +484,7 @@ export default function SiteContentIndex({ contents }: Props) {
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
-                                        <Label className="text-xs font-semibold text-slate-700">Operating Hours *</Label>
+                                        <Label className="text-xs font-semibold text-foreground">Operating Hours *</Label>
                                         <Input
                                             value={data.contact.operating_hours}
                                             onChange={(e) => setData('contact', { ...data.contact, operating_hours: e.target.value })}
@@ -495,7 +495,7 @@ export default function SiteContentIndex({ contents }: Props) {
                                     </div>
 
                                     <div>
-                                        <Label className="text-xs font-semibold text-slate-700">Emergency Hours / Badge *</Label>
+                                        <Label className="text-xs font-semibold text-foreground">Emergency Hours / Badge *</Label>
                                         <Input
                                             value={data.contact.emergency_hours}
                                             onChange={(e) => setData('contact', { ...data.contact, emergency_hours: e.target.value })}
@@ -507,7 +507,7 @@ export default function SiteContentIndex({ contents }: Props) {
                                 </div>
 
                                 <div>
-                                    <Label className="text-xs font-semibold text-slate-700">Emergency Medical Notice *</Label>
+                                    <Label className="text-xs font-semibold text-foreground">Emergency Medical Notice *</Label>
                                     <Textarea
                                         rows={3}
                                         value={data.contact.emergency_notice}
@@ -523,19 +523,19 @@ export default function SiteContentIndex({ contents }: Props) {
 
                     {/* TAB 3: About Us Overview */}
                     {activeTab === 'about' && (
-                        <Card className="shadow-xs">
-                            <CardHeader className="bg-slate-50/60 pb-4 border-b border-slate-100">
-                                <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+                        <Card className="rounded-2xl border-border/80 shadow-xs">
+                            <CardHeader className="bg-muted/40 pb-4 border-b border-border/60 rounded-t-2xl">
+                                <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
                                     <Globe className="w-4 h-4 text-primary" />
                                     <span>About Us Overview</span>
                                 </CardTitle>
-                                <CardDescription className="text-xs">
+                                <CardDescription className="text-xs text-muted-foreground">
                                     Brand introduction shown at the top of the About Us section.
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="p-6 space-y-4">
                                 <div>
-                                    <Label className="text-xs font-semibold text-slate-700">Header Pill Badge</Label>
+                                    <Label className="text-xs font-semibold text-foreground">Header Pill Badge</Label>
                                     <Input
                                         value={data.about.badge}
                                         onChange={(e) => setData('about', { ...data.about, badge: e.target.value })}
@@ -546,7 +546,7 @@ export default function SiteContentIndex({ contents }: Props) {
                                 </div>
 
                                 <div>
-                                    <Label className="text-xs font-semibold text-slate-700">Main Heading Title</Label>
+                                    <Label className="text-xs font-semibold text-foreground">Main Heading Title</Label>
                                     <Input
                                         value={data.about.title}
                                         onChange={(e) => setData('about', { ...data.about, title: e.target.value })}
@@ -557,7 +557,7 @@ export default function SiteContentIndex({ contents }: Props) {
                                 </div>
 
                                 <div>
-                                    <Label className="text-xs font-semibold text-slate-700">Introductory Paragraph</Label>
+                                    <Label className="text-xs font-semibold text-foreground">Introductory Paragraph</Label>
                                     <Textarea
                                         rows={4}
                                         value={data.about.description}
@@ -573,30 +573,30 @@ export default function SiteContentIndex({ contents }: Props) {
 
                     {/* TAB 4: Core Values (Max 4 Cards) */}
                     {activeTab === 'values' && (
-                        <Card className="shadow-xs">
-                            <CardHeader className="bg-slate-50/60 pb-4 border-b border-slate-100">
+                        <Card className="rounded-2xl border-border/80 shadow-xs">
+                            <CardHeader className="bg-muted/40 pb-4 border-b border-border/60 rounded-t-2xl">
                                 <div className="flex items-center justify-between">
-                                    <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+                                    <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
                                         <Award className="w-4 h-4 text-primary" />
                                         <span>Core Healthcare Values</span>
                                     </CardTitle>
-                                    <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-amber-100 text-amber-800">
+                                    <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
                                         Fixed 4-Card Grid Limitation
                                     </span>
                                 </div>
-                                <CardDescription className="text-xs">
+                                <CardDescription className="text-xs text-muted-foreground">
                                     Limited to 4 values to perfectly match the 4-column responsive grid without awkward wrapping.
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="p-6">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     {data.values.map((val, idx) => (
-                                        <div key={idx} className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
+                                        <div key={idx} className="p-4 rounded-xl border border-border/70 bg-muted/30 space-y-3">
                                             <div className="flex items-center justify-between">
-                                                <span className="text-xs font-bold text-primary">Pillar #{idx + 1}</span>
+                                                <span className="text-xs font-bold font-mono text-primary">Pillar #{idx + 1}</span>
                                             </div>
                                             <div>
-                                                <Label className="text-xs text-slate-600">Title</Label>
+                                                <Label className="text-xs font-semibold text-foreground">Title</Label>
                                                 <Input
                                                     value={val.title}
                                                     onChange={(e) => {
@@ -604,12 +604,12 @@ export default function SiteContentIndex({ contents }: Props) {
                                                         updated[idx] = { ...updated[idx], title: e.target.value };
                                                         setData('values', updated);
                                                     }}
-                                                    className="mt-1 text-xs bg-white"
+                                                    className="mt-1 text-xs"
                                                     maxLength={60}
                                                 />
                                             </div>
                                             <div>
-                                                <Label className="text-xs text-slate-600">Description</Label>
+                                                <Label className="text-xs font-semibold text-foreground">Description</Label>
                                                 <Textarea
                                                     rows={2}
                                                     value={val.description}
@@ -618,7 +618,7 @@ export default function SiteContentIndex({ contents }: Props) {
                                                         updated[idx] = { ...updated[idx], description: e.target.value };
                                                         setData('values', updated);
                                                     }}
-                                                    className="mt-1 text-xs bg-white"
+                                                    className="mt-1 text-xs"
                                                     maxLength={250}
                                                 />
                                             </div>
@@ -631,28 +631,28 @@ export default function SiteContentIndex({ contents }: Props) {
 
                     {/* TAB 5: Milestone Stats (Max 4 Counters) */}
                     {activeTab === 'stats' && (
-                        <Card className="shadow-xs">
-                            <CardHeader className="bg-slate-50/60 pb-4 border-b border-slate-100">
+                        <Card className="rounded-2xl border-border/80 shadow-xs">
+                            <CardHeader className="bg-muted/40 pb-4 border-b border-border/60 rounded-t-2xl">
                                 <div className="flex items-center justify-between">
-                                    <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+                                    <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
                                         <Activity className="w-4 h-4 text-primary" />
                                         <span>Milestone Statistics</span>
                                     </CardTitle>
-                                    <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-amber-100 text-amber-800">
+                                    <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
                                         Fixed 4-Stat Grid Limitation
                                     </span>
                                 </div>
-                                <CardDescription className="text-xs">
+                                <CardDescription className="text-xs text-muted-foreground">
                                     Limited to 4 key numbers to fit the dark metric banner.
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="p-6">
                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                                     {data.stats.map((st, idx) => (
-                                        <div key={idx} className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
-                                            <span className="text-xs font-bold text-primary">Stat #{idx + 1}</span>
+                                        <div key={idx} className="p-4 rounded-xl border border-border/70 bg-muted/30 space-y-3">
+                                            <span className="text-xs font-bold font-mono text-primary">Stat #{idx + 1}</span>
                                             <div>
-                                                <Label className="text-xs text-slate-600">Metric Value</Label>
+                                                <Label className="text-xs font-semibold text-foreground">Metric Value</Label>
                                                 <Input
                                                     value={st.value}
                                                     onChange={(e) => {
@@ -660,13 +660,13 @@ export default function SiteContentIndex({ contents }: Props) {
                                                         updated[idx] = { ...updated[idx], value: e.target.value };
                                                         setData('stats', updated);
                                                     }}
-                                                    className="mt-1 text-xs bg-white font-mono font-bold"
+                                                    className="mt-1 text-xs font-mono font-bold"
                                                     maxLength={30}
                                                     placeholder="50K+"
                                                 />
                                             </div>
                                             <div>
-                                                <Label className="text-xs text-slate-600">Label / Caption</Label>
+                                                <Label className="text-xs font-semibold text-foreground">Label / Caption</Label>
                                                 <Input
                                                     value={st.label}
                                                     onChange={(e) => {
@@ -674,7 +674,7 @@ export default function SiteContentIndex({ contents }: Props) {
                                                         updated[idx] = { ...updated[idx], label: e.target.value };
                                                         setData('stats', updated);
                                                     }}
-                                                    className="mt-1 text-xs bg-white"
+                                                    className="mt-1 text-xs"
                                                     maxLength={60}
                                                     placeholder="Prescriptions Dispensed"
                                                 />
@@ -691,7 +691,7 @@ export default function SiteContentIndex({ contents }: Props) {
                         <Button
                             type="submit"
                             disabled={processing}
-                            className="bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm flex items-center gap-2 text-xs"
+                            className="bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs flex items-center gap-2 text-xs font-bold rounded-xl cursor-pointer"
                         >
                             <Save className="w-4 h-4" />
                             <span>{processing ? 'Saving Changes...' : 'Save All Changes'}</span>

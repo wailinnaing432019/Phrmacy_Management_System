@@ -31,6 +31,7 @@ Route::get('/', function () {
 
 Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('dashboard/export', [DashboardController::class, 'export'])->name('dashboard.export');
     Route::resource('/medicines', MedicineController::class);
 
     Route::patch('/medicines/{medicine}/add-qty', [MedicineController::class, 'addQty'])->name('medicines.addQty');

@@ -459,11 +459,11 @@ export default function Expiry({ batches, counts, filter, search }: ExpiryProps)
                                     <SelectValue placeholder="Select reason" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="expired">Expired (သက်တမ်းကုန်ဆုံးခြင်း)</SelectItem>
-                                    <SelectItem value="damaged">Damaged Packaging (ထုပ်ပိုးပျက်စီးခြင်း)</SelectItem>
-                                    <SelectItem value="broken">Broken / Spilled (ကျကွဲ၊ ပုလင်းကွဲခြင်း)</SelectItem>
-                                    <SelectItem value="recall">Supplier Recall (ကုမ္ပဏီမှ ပြန်လည်သိမ်းခြင်း)</SelectItem>
-                                    <SelectItem value="lost">Lost / Unaccounted (စာရင်းပျောက်ဆုံးခြင်း)</SelectItem>
+                                    <SelectItem value="expired">Expired</SelectItem>
+                                    <SelectItem value="damaged">Damaged Packaging</SelectItem>
+                                    <SelectItem value="broken">Broken / Spilled</SelectItem>
+                                    <SelectItem value="recall">Supplier Recall</SelectItem>
+                                    <SelectItem value="lost">Lost / Unaccounted</SelectItem>
                                 </SelectContent>
                             </Select>
                             {wasteForm.errors.reason && (

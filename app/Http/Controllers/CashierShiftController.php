@@ -82,7 +82,7 @@ class CashierShiftController extends Controller
             'reason' => $validated['reason'],
         ]);
 
-        $typeLabel = $validated['type'] === 'cash_in' ? 'Cash In (ငွေဖြည့်)' : 'Cash Out (ငွေထုတ်/အသုံးစရိတ်)';
+        $typeLabel = $validated['type'] === 'cash_in' ? 'Cash In' : 'Cash Out';
 
         return back()->with('success', "{$typeLabel} of ".number_format($validated['amount']).' MMK recorded.');
     }

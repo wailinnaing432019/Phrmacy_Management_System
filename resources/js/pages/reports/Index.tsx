@@ -228,7 +228,7 @@ export default function Index({
                                     Reports & Financial Analytics
                                 </h1>
                                 <p className="text-xs sm:text-sm text-muted-foreground">
-                                    ဆေးဆိုင်အရောင်း၊ ဝင်ငွေ၊ ငွေကိုင် Shift စစ်ဆေးချက်နှင့် စာရင်းအင်း အစီရင်ခံစာ
+                                    Sales revenue, cashier shifts audit, and financial analytics report
                                 </p>
                             </div>
                         </div>
@@ -265,12 +265,12 @@ export default function Index({
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <div className="flex flex-wrap items-center gap-1.5">
                                 {[
-                                    { key: 'today', label: 'ဒီနေ့ (Today)' },
-                                    { key: 'yesterday', label: 'မနေ့က (Yesterday)' },
-                                    { key: 'this_week', label: 'ဒီအပတ် (This Week)' },
-                                    { key: 'this_month', label: 'ဒီလ (This Month)' },
-                                    { key: 'last_month', label: 'ပြီးခဲ့သည့်လ (Last Month)' },
-                                    { key: 'custom', label: 'စိတ်ကြိုက်ရက် (Custom)' },
+                                    { key: 'today', label: 'Today' },
+                                    { key: 'yesterday', label: 'Yesterday' },
+                                    { key: 'this_week', label: 'This Week' },
+                                    { key: 'this_month', label: 'This Month' },
+                                    { key: 'last_month', label: 'Last Month' },
+                                    { key: 'custom', label: 'Custom Range' },
                                 ].map((p) => (
                                     <button
                                         key={p.key}
@@ -315,7 +315,7 @@ export default function Index({
                                 className="flex flex-wrap items-end gap-3 pt-3 border-t border-border/60"
                             >
                                 <div className="space-y-1">
-                                    <Label className="text-[11px] text-muted-foreground">Start Date (မှ)</Label>
+                                    <Label className="text-[11px] text-muted-foreground">Start Date</Label>
                                     <Input
                                         type="date"
                                         value={startDate}
@@ -325,7 +325,7 @@ export default function Index({
                                     />
                                 </div>
                                 <div className="space-y-1">
-                                    <Label className="text-[11px] text-muted-foreground">End Date (ထိ)</Label>
+                                    <Label className="text-[11px] text-muted-foreground">End Date</Label>
                                     <Input
                                         type="date"
                                         value={endDate}
@@ -388,7 +388,7 @@ export default function Index({
                                 <span className="text-[10px] font-normal text-muted-foreground">MMK</span>
                             </div>
                             <div className="text-[11px] text-muted-foreground">
-                                အသားတင် အရောင်း
+                                After refunds deducted
                             </div>
                         </CardContent>
                     </Card>
@@ -439,7 +439,7 @@ export default function Index({
                                 <span className="text-[10px] font-normal text-muted-foreground">Units</span>
                             </div>
                             <div className="text-[11px] text-muted-foreground">
-                                ဆေးဝါး အရေအတွက်
+                                Total medicine units
                             </div>
                         </CardContent>
                     </Card>
@@ -519,26 +519,26 @@ export default function Index({
                     <Card className="rounded-2xl border-border/80 shadow-xs">
                         <CardHeader className="p-4 sm:p-5 border-b border-border/60">
                             <CardTitle className="text-base font-bold flex items-center justify-between">
-                                <span>Daily Sales Trends & Performance (နေ့စဉ်အရောင်း ဇယား)</span>
+                                <span>Daily Sales Trends & Performance</span>
                                 <Badge variant="outline" className="text-xs font-mono">
                                     {daily_trends.length} Recorded Days
                                 </Badge>
                             </CardTitle>
                             <CardDescription className="text-xs">
-                                ရက်အလိုက် ဘောက်ချာစောင်ရေ၊ စုစုပေါင်းအရောင်း၊ ပြန်အမ်းငွေနှင့် အသားတင်ဝင်ငွေ
+                                Daily breakdown of invoices, gross sales, refunds, and net revenue
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="p-0">
                             {daily_trends.length === 0 ? (
                                 <div className="py-12 text-center text-xs text-muted-foreground">
-                                    ယခုရွေးချယ်ထားသော ကာလအတွင်း အရောင်းမှတ်တမ်း မရှိသေးပါ။
+                                    No sales records found for the selected period.
                                 </div>
                             ) : (
                                 <div className="overflow-x-auto">
                                     <Table>
                                         <TableHeader>
                                             <TableRow className="bg-muted/40 text-[11px] uppercase tracking-wider font-semibold">
-                                                <TableHead>Date (နေ့စွဲ)</TableHead>
+                                                <TableHead>Date</TableHead>
                                                 <TableHead>Day</TableHead>
                                                 <TableHead className="text-center">Vouchers</TableHead>
                                                 <TableHead className="text-right">Gross Sales</TableHead>
@@ -641,17 +641,17 @@ export default function Index({
                         <Card className="rounded-2xl border-border/80 shadow-xs">
                             <CardHeader className="p-4 sm:p-5 border-b border-border/60">
                                 <CardTitle className="text-base font-bold">
-                                    Payment Channels Revenue Share (ငွေပေးချေမှု နည်းလမ်းအလိုက် ဝင်ငွေ)
+                                    Payment Channels Revenue Share
                                 </CardTitle>
                                 <CardDescription className="text-xs">
-                                    Cash (ငွေသား) နှင့် KPay, WavePay စသည့် Digital Wallet များမှ ရရှိငွေ ခွဲခြမ်းစိတ်ဖြာချက်
+                                    Breakdown of revenue across cash and digital wallets (KPay, WavePay, Cards)
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="p-0">
                                 <Table>
                                     <TableHeader>
                                         <TableRow className="bg-muted/40 text-[11px] uppercase tracking-wider font-semibold">
-                                            <TableHead>Payment Method (နည်းလမ်း)</TableHead>
+                                            <TableHead>Payment Method</TableHead>
                                             <TableHead>Channel Code</TableHead>
                                             <TableHead className="text-center">Transactions Count</TableHead>
                                             <TableHead className="text-right">Total Revenue (MMK)</TableHead>
@@ -692,10 +692,10 @@ export default function Index({
                             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                                 <div>
                                     <CardTitle className="text-base font-bold">
-                                        Cashier Shifts & Day-End Audit (ငွေကိုင် Shift စစ်ဆေးချက်)
+                                        Cashier Shifts & Day-End Audit
                                     </CardTitle>
                                     <CardDescription className="text-xs">
-                                        Shift အဖွင့်/အပိတ် အချိန်၊ ရှိသင့်ငွေ (Expected Cash) နှင့် လက်တွေ့ရရှိငွေ (Actual Cash) စစ်ဆေးချက်
+                                        Shift opening/closing times, expected cash vs actual drawer cash, and discrepancies
                                     </CardDescription>
                                 </div>
                                 <Link href="/shifts">
@@ -709,7 +709,7 @@ export default function Index({
                         <CardContent className="p-0">
                             {shifts_list.length === 0 ? (
                                 <div className="py-12 text-center text-xs text-muted-foreground">
-                                    ယခုရွေးချယ်ထားသော ကာလအတွင်း Shift မှတ်တမ်း မရှိသေးပါ။
+                                    No cashier shift records found for the selected period.
                                 </div>
                             ) : (
                                 <div className="overflow-x-auto">
@@ -724,7 +724,7 @@ export default function Index({
                                                 <TableHead className="text-right">Sales Handled</TableHead>
                                                 <TableHead className="text-right">Expected Cash</TableHead>
                                                 <TableHead className="text-right">Actual Drawer Cash</TableHead>
-                                                <TableHead className="text-right">Discrepancy (ပို/လို)</TableHead>
+                                                <TableHead className="text-right">Over / Short</TableHead>
                                                 <TableHead className="text-center">Actions</TableHead>
                                             </TableRow>
                                         </TableHeader>
@@ -817,19 +817,19 @@ export default function Index({
                         <Card className="rounded-2xl border-border/80 shadow-xs">
                             <CardHeader className="p-4 sm:p-5 border-b border-border/60">
                                 <CardTitle className="text-base font-bold flex items-center justify-between">
-                                    <span>Top 10 Best-Selling Drugs (အရောင်းရဆုံး ဆေးဝါးများ)</span>
+                                    <span>Top 10 Best-Selling Drugs</span>
                                     <Badge className="bg-primary/10 text-primary border-primary/20 text-xs">
                                         Fast Velocity
                                     </Badge>
                                 </CardTitle>
                                 <CardDescription className="text-xs">
-                                    ယခုကာလအတွင်း အစောင်ရေအများဆုံး ရောင်းချရသည့် ဆေးဝါးများ
+                                    Medicines with the highest sales volume during this period
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="p-0">
                                 {top_medicines.length === 0 ? (
                                     <div className="py-8 text-center text-xs text-muted-foreground">
-                                        အရောင်းမှတ်တမ်း မရှိသေးပါ။
+                                        No medicine sales recorded for this period.
                                     </div>
                                 ) : (
                                     <Table>
@@ -879,19 +879,19 @@ export default function Index({
                         <Card className="rounded-2xl border-border/80 shadow-xs">
                             <CardHeader className="p-4 sm:p-5 border-b border-border/60">
                                 <CardTitle className="text-base font-bold flex items-center justify-between">
-                                    <span>Slow-Moving Inventory (အရောင်းနှေး/မရောင်းရသေးသော ဆေးဝါးများ)</span>
+                                    <span>Slow-Moving Inventory</span>
                                     <Badge variant="outline" className="text-amber-600 dark:text-amber-400 border-amber-500/30 text-xs">
                                         Zero Sales in Period
                                     </Badge>
                                 </CardTitle>
                                 <CardDescription className="text-xs">
-                                    လက်ကျန်ရှိသော်လည်း ယခုကာလအတွင်း ရောင်းအားလုံးဝမရှိသေးသည့် ဆေးဝါးများ
+                                    Medicines with stock on shelves but zero sales during this period
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="p-0">
                                 {slow_moving_medicines.length === 0 ? (
                                     <div className="py-8 text-center text-xs text-muted-foreground">
-                                        အရောင်းနှေးဆေးဝါး မရှိပါ။ ဆေးဝါးများအားလုံး ပုံမှန်ရောင်းချနေရပါသည်။
+                                        No slow-moving medicines. All stock is moving normally.
                                     </div>
                                 ) : (
                                     <Table>
@@ -944,7 +944,7 @@ export default function Index({
                                     Returns Summary
                                 </CardTitle>
                                 <CardDescription className="text-xs">
-                                    ဆေးပြန်သွင်းမှု စုစုပေါင်း အခြေအနေ
+                                    Overall returns and refunds overview
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="p-4 space-y-4">
@@ -972,22 +972,22 @@ export default function Index({
                         <Card className="rounded-2xl border-border/80 shadow-xs md:col-span-2">
                             <CardHeader className="p-4 sm:p-5 border-b border-border/60">
                                 <CardTitle className="text-base font-bold">
-                                    Returns by Reason (အကြောင်းရင်းအလိုက် ပြန်အမ်းငွေ)
+                                    Returns by Reason
                                 </CardTitle>
                                 <CardDescription className="text-xs">
-                                    ဆေးပျက်စီးခြင်း၊ သက်တမ်းကုန်ခြင်း၊ မှားယွင်းထုတ်ပေးမိခြင်း စသည့် အကြောင်းရင်းများ
+                                    Breakdown by return reasons (damaged, expired, wrong dispensing, customer change of mind)
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="p-0">
                                 {returns_by_reason.length === 0 ? (
                                     <div className="py-8 text-center text-xs text-muted-foreground">
-                                        ယခုကာလအတွင်း ဆေးပြန်သွင်းမှု မရှိပါ။
+                                        No returns recorded for this period.
                                     </div>
                                 ) : (
                                     <Table>
                                         <TableHeader>
                                             <TableRow className="bg-muted/40 text-[11px] uppercase tracking-wider font-semibold">
-                                                <TableHead>Return Reason (အကြောင်းရင်း)</TableHead>
+                                                <TableHead>Return Reason</TableHead>
                                                 <TableHead className="text-center">Count</TableHead>
                                                 <TableHead className="text-right">Total Refunded Amount</TableHead>
                                             </TableRow>

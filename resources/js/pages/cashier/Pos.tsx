@@ -721,7 +721,7 @@ export default function POS({
                             </div>
                             <div>
                                 <div className="font-bold text-xs sm:text-sm text-foreground">
-                                    No Active Cashier Shift (ငွေကိုင်အဆိုင်း မဖွင့်ရသေးပါ)
+                                    No Active Cashier Shift
                                 </div>
                                 <p className="text-[11px] text-muted-foreground">
                                     Please open a shift with starting float before completing sales.
@@ -735,7 +735,7 @@ export default function POS({
                             className="rounded-xl font-bold bg-amber-500 text-white hover:bg-amber-600 shadow-xs text-xs gap-1.5 cursor-pointer"
                         >
                             <Clock className="size-3.5" />
-                            Start Shift (အဆိုင်းစတင်ရန်)
+                            Start Shift
                         </Button>
                     </div>
                 )}
@@ -1430,7 +1430,7 @@ export default function POS({
                                 )}
                                 <p className="text-[11px] text-muted-foreground pt-1 border-t border-border/40">
                                     {selectedMethod.instructions ||
-                                        'Customer လွှဲငွေလွှဲပြီးပါက transaction slip မှ နောက်ဆုံး ၄ လုံးကို ငွေကိုင်အား ပြောပြခိုင်းပါ'}
+                                        'Ask customer for the last 4 digits of the payment transaction slip after transfer.'}
                                 </p>
                             </div>
 
@@ -1476,7 +1476,7 @@ export default function POS({
                                 </div>
                                 <div>
                                     <DialogTitle className="text-base font-bold">
-                                        Start Cashier Shift (အဆိုင်းစတင်ရန်)
+                                        Start Cashier Shift
                                     </DialogTitle>
                                     <DialogDescription className="text-xs">
                                         Enter your opening cash float to initialize drawer balance.
@@ -1488,7 +1488,7 @@ export default function POS({
                         <div className="space-y-4 py-2">
                             <div className="space-y-1.5">
                                 <Label htmlFor="starting-cash" className="text-xs font-bold text-foreground">
-                                    Opening Cash Float (အံဆွဲထဲထည့်မည့် အဖွင့်ငွေ) (MMK)
+                                    Opening Cash Float (MMK)
                                 </Label>
                                 <Input
                                     id="starting-cash"
@@ -1516,7 +1516,7 @@ export default function POS({
 
                             <div className="space-y-1.5">
                                 <Label htmlFor="opening-notes" className="text-xs font-semibold text-foreground">
-                                    Opening Notes / Remark (မှတ်ချက် - မဖြစ်မနေ မလိုပါ)
+                                    Opening Notes / Remark (Optional)
                                 </Label>
                                 <Input
                                     id="opening-notes"
@@ -1562,7 +1562,7 @@ export default function POS({
                                 </div>
                                 <div>
                                     <DialogTitle className="text-base font-bold">
-                                        Drawer Cash In / Out (အံဆွဲငွေ အသွင်း/အထုတ်)
+                                        Drawer Cash In / Out
                                     </DialogTitle>
                                     <DialogDescription className="text-xs">
                                         Record cash float additions or petty cash expenses during shift.
@@ -1584,7 +1584,7 @@ export default function POS({
                                     }`}
                                 >
                                     <ArrowDownLeft className="size-4" />
-                                    Cash In (ငွေဖြည့်)
+                                    Cash In
                                 </button>
                                 <button
                                     type="button"
@@ -1596,7 +1596,7 @@ export default function POS({
                                     }`}
                                 >
                                     <ArrowUpRight className="size-4" />
-                                    Cash Out (ငွေထုတ်)
+                                    Cash Out
                                 </button>
                             </div>
 
@@ -1617,7 +1617,7 @@ export default function POS({
 
                             <div className="space-y-1.5">
                                 <Label htmlFor="movement-reason" className="text-xs font-semibold text-foreground">
-                                    Reason (အကြောင်းပြချက်)
+                                    Reason
                                 </Label>
                                 <Input
                                     id="movement-reason"
@@ -1630,7 +1630,7 @@ export default function POS({
                                 {/* Quick reason chips */}
                                 <div className="flex flex-wrap gap-1.5 pt-1">
                                     {(movementType === 'cash_in'
-                                        ? ['Added change bills (အကြွေဖြည့်)', 'Float from owner', 'Extra change']
+                                        ? ['Added change bills', 'Float from owner', 'Extra change']
                                         : ['Drinking water / Ice', 'Electricity bill / Fuel', 'Cash drop to safe']
                                     ).map((reason) => (
                                         <button
@@ -1684,7 +1684,7 @@ export default function POS({
                                 </div>
                                 <div>
                                     <DialogTitle className="text-base font-bold">
-                                        Close Shift & Daily Reconciliation (အဆိုင်းသိမ်းရန်)
+                                        Close Shift & Daily Reconciliation
                                     </DialogTitle>
                                     <DialogDescription className="text-xs">
                                         Count physical cash in drawer to reconcile with system records.
@@ -1725,7 +1725,7 @@ export default function POS({
                                 <div className="rounded-xl border border-primary/30 bg-primary/5 p-3.5 flex items-center justify-between">
                                     <div>
                                         <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
-                                            Expected Cash in Drawer (စနစ်အရ အံဆွဲထဲရှိရမည့်ငွေ)
+                                            Expected Cash in Drawer
                                         </span>
                                         <p className="text-[11px] text-muted-foreground">Float + Cash Sales + Adjustments</p>
                                     </div>
@@ -1739,7 +1739,7 @@ export default function POS({
                                 <div className="space-y-1.5">
                                     <div className="flex items-center justify-between">
                                         <Label htmlFor="actual-cash" className="text-xs font-bold text-foreground">
-                                            Actual Counted Physical Cash (လက်ထဲ ရေတွက်ရရှိသော ငွေသား) (MMK)
+                                            Actual Counted Physical Cash (MMK)
                                         </Label>
                                         <button
                                             type="button"
@@ -1781,10 +1781,10 @@ export default function POS({
                                             )}
                                             <span className="text-xs font-bold">
                                                 {actualCash === active_shift.metrics.expected_cash
-                                                    ? 'Drawer Balanced (ငွေစာရင်း ကိုက်ညီပါသည်)'
+                                                    ? 'Drawer Balanced'
                                                     : actualCash > active_shift.metrics.expected_cash
-                                                    ? 'Cash Over (ငွေပိုနေပါသည်)'
-                                                    : 'Cash Short (ငွေလိုနေပါသည်)'}
+                                                    ? 'Cash Over'
+                                                    : 'Cash Short'}
                                             </span>
                                         </div>
                                         <div className="font-mono font-black text-sm">
@@ -1800,7 +1800,7 @@ export default function POS({
                                 {/* Closing Notes */}
                                 <div className="space-y-1.5">
                                     <Label htmlFor="closing-notes" className="text-xs font-semibold text-foreground">
-                                        Closing Remarks / Reason for Discrepancy (မှတ်ချက်)
+                                        Closing Remarks / Reason for Discrepancy (Optional)
                                     </Label>
                                     <Input
                                         id="closing-notes"

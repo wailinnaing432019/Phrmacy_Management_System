@@ -240,7 +240,7 @@ export default function CashierAppLayout({ children, breadcrumbs = [] }: Cashier
                                 </div>
                                 <div>
                                     <DialogTitle className="text-base font-bold">
-                                        Active Shift In Progress (အဆိုင်း မသိမ်းရသေးပါ)
+                                        Active Shift In Progress
                                     </DialogTitle>
                                     <DialogDescription className="text-xs">
                                         You have an active shift currently running on this terminal.
@@ -262,7 +262,7 @@ export default function CashierAppLayout({ children, breadcrumbs = [] }: Cashier
                             </div>
 
                             <p className="text-muted-foreground leading-relaxed">
-                                သတိပေးချက်: သင့်တွင် လက်ရှိ ဖွင့်ထားဆဲ အရောင်းအဆိုင်း ရှိနေပါသည်။ Logout မလုပ်မီ အဆိုင်းကို စာရင်းချုပ်ပြီး အပြီးသတ် သိမ်းဆည်းလိုပါသလား?
+                                Warning: You currently have an active cashier shift in progress. Would you like to reconcile and close your shift before logging out?
                             </p>
                         </div>
 
@@ -279,7 +279,7 @@ export default function CashierAppLayout({ children, breadcrumbs = [] }: Cashier
                                 className="w-full h-10 rounded-xl font-bold bg-primary text-primary-foreground hover:bg-primary/90 text-xs gap-1.5 cursor-pointer"
                             >
                                 <Clock className="size-3.5" />
-                                Close Shift First (အဆိုင်းအရင်သိမ်းမည်)
+                                Close Shift First
                             </Button>
 
                             <div className="grid grid-cols-2 gap-2 w-full">
@@ -292,7 +292,7 @@ export default function CashierAppLayout({ children, breadcrumbs = [] }: Cashier
                                     }}
                                     className="h-9 rounded-xl text-xs cursor-pointer"
                                 >
-                                    Cancel (မထွက်တော့ပါ)
+                                    Cancel
                                 </Button>
                                 <Button
                                     type="button"

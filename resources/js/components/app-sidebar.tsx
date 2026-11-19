@@ -14,6 +14,7 @@ import { type NavGroup } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,
+    Clock,
     CreditCard,
     Globe,
     LayoutDashboard,
@@ -75,6 +76,11 @@ const adminNavGroups: NavGroup[] = [
                 title: 'Sales Returns',
                 href: '/returns',
                 icon: RotateCcw,
+            },
+            {
+                title: 'Cashier Shifts',
+                href: '/shifts',
+                icon: Clock,
             },
             {
                 title: 'Payment Methods',

@@ -28,18 +28,24 @@ import {
 import CashierMenu from '@/layouts/cashier-menu';
 import { Head, router } from '@inertiajs/react';
 import {
+    AlertCircle,
+    ArrowDownLeft,
+    ArrowUpRight,
     Banknote,
     Barcode,
     Camera,
     Check,
     CheckCircle2,
+    Clock,
     Copy,
     CreditCard,
     Eye,
     LoaderCircle,
+    Lock,
     Minus,
     Pill,
     Plus,
+    Printer,
     QrCode,
     Receipt,
     RotateCcw,
@@ -48,11 +54,30 @@ import {
     Sparkles,
     Split,
     Trash2,
+    Wallet,
     X,
+    XCircle,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import BarcodeScannerComponent from 'react-qr-barcode-scanner';
 import { toast } from 'sonner';
+
+export type ActiveShiftData = {
+    id: number;
+    shift_number: string;
+    status: 'open' | 'closed';
+    starting_cash: number;
+    opened_at: string;
+    metrics: {
+        total_sales: number;
+        transaction_count: number;
+        cash_sales: number;
+        digital_sales: number;
+        cash_in: number;
+        cash_out: number;
+        expected_cash: number;
+    };
+};
 
 export type PaymentMethodItem = {
     id: number;
@@ -167,9 +192,32 @@ function QuantityInput({ value, max, disabled, onCommit }: QuantityInputProps) {
     );
 }
 
-export default function POS({ payment_methods = [] }: { payment_methods?: PaymentMethodItem[] }) {
+export default function POS({
+    payment_methods = [],
+    active_shift = null,
+}: {
+    payment_methods?: PaymentMethodItem[];
+    active_shift?: ActiveShiftData | null;
+}) {
     const tempId = useRef(0);
     const fastScanInputRef = useRef<HTMLInputElement>(null);
+
+    // Shift Management States
+    const [showOpenShiftModal, setShowOpenShiftModal] = useState(!active_shift);
+    const [startingCash, setStartingCash] = useState<number>(50000);
+    const [openingNotes, setOpeningNotes] = useState('');
+    const [isOpeningShift, setIsOpeningShift] = useState(false);
+
+    const [showMovementModal, setShowMovementModal] = useState(false);
+    const [movementType, setMovementType] = useState<'cash_in' | 'cash_out'>('cash_in');
+    const [movementAmount, setMovementAmount] = useState<number>(0);
+    const [movementReason, setMovementReason] = useState('');
+    const [isSubmittingMovement, setIsSubmittingMovement] = useState(false);
+
+    const [showCloseShiftModal, setShowCloseShiftModal] = useState(false);
+    const [actualCash, setActualCash] = useState<number>(active_shift?.metrics.expected_cash ?? 0);
+    const [closingNotes, setClosingNotes] = useState('');
+    const [isClosingShift, setIsClosingShift] = useState(false);
 
     const availableMethods: PaymentMethodItem[] = payment_methods.length > 0 ? payment_methods : [
         { id: 1, name: 'Cash', code: 'cash', type: 'cash', account_name: null, account_number: null, qr_image: null, instructions: null },
@@ -419,7 +467,94 @@ export default function POS({ payment_methods = [] }: { payment_methods?: Paymen
         updateSplitLine(index, 'amount', rem);
     };
 
+    const handleOpenShift = () => {
+        setIsOpeningShift(true);
+        router.post(
+            '/cashier/shifts/open',
+            {
+                starting_cash: startingCash,
+                opening_notes: openingNotes,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    toast.success('Cashier shift started successfully!');
+                    setShowOpenShiftModal(false);
+                },
+                onError: (errs) => {
+                    const msg = Object.values(errs)[0] || 'Failed to start shift';
+                    toast.error(String(msg));
+                },
+                onFinish: () => setIsOpeningShift(false),
+            },
+        );
+    };
+
+    const handleRecordMovement = () => {
+        if (movementAmount <= 0 || !movementReason.trim()) {
+            toast.error('Please enter valid amount and reason.');
+            return;
+        }
+
+        setIsSubmittingMovement(true);
+        router.post(
+            '/cashier/shifts/movement',
+            {
+                type: movementType,
+                amount: movementAmount,
+                reason: movementReason,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    toast.success('Drawer adjustment recorded.');
+                    setShowMovementModal(false);
+                    setMovementAmount(0);
+                    setMovementReason('');
+                },
+                onError: (errs) => {
+                    const msg = Object.values(errs)[0] || 'Failed to record adjustment';
+                    toast.error(String(msg));
+                },
+                onFinish: () => setIsSubmittingMovement(false),
+            },
+        );
+    };
+
+    const handleCloseShift = () => {
+        if (!active_shift) return;
+
+        setIsClosingShift(true);
+        const shiftId = active_shift.id;
+        router.post(
+            `/cashier/shifts/${shiftId}/close`,
+            {
+                actual_cash: actualCash,
+                closing_notes: closingNotes,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    toast.success('Shift closed successfully! Opening Z-Report...');
+                    setShowCloseShiftModal(false);
+                    window.open(`/cashier/shifts/${shiftId}/z-report`, '_blank');
+                },
+                onError: (errs) => {
+                    const msg = Object.values(errs)[0] || 'Failed to close shift';
+                    toast.error(String(msg));
+                },
+                onFinish: () => setIsClosingShift(false),
+            },
+        );
+    };
+
     const completeSale = () => {
+        if (!active_shift) {
+            toast.error('No active cashier shift! Please open a shift before completing sales.');
+            setShowOpenShiftModal(true);
+            return;
+        }
+
         const currentCart = cartRef.current;
         const finalCart = currentCart.filter((item) => item.name && Number.isFinite(item.quantity) && item.quantity > 0);
         const currentTotal = currentCart.reduce((sum, item) => sum + (item.selling_price || 0) * (item.quantity || 0), 0);
@@ -516,6 +651,94 @@ export default function POS({ payment_methods = [] }: { payment_methods?: Paymen
             <CashierMenu />
 
             <div className="flex-1 w-full p-4 sm:p-6 space-y-4">
+                {/* Active Shift or No Shift Banner */}
+                {active_shift ? (
+                    <div className="rounded-2xl border border-border/80 bg-card p-3 sm:p-4 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
+                                <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+                                Shift: {active_shift.shift_number}
+                            </span>
+                            <span className="text-xs text-muted-foreground hidden sm:inline">
+                                Opened: <strong className="text-foreground">{active_shift.opened_at}</strong>
+                            </span>
+                            <span className="text-xs text-muted-foreground hidden lg:inline">
+                                &bull; Opening Float: <strong className="text-foreground font-mono">{active_shift.starting_cash.toLocaleString()} MMK</strong>
+                            </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                            {/* Live Drawer & Sales badges */}
+                            <div className="flex items-center gap-3 bg-muted/30 px-3 py-1 rounded-xl border border-border/60 text-xs">
+                                <div>
+                                    <span className="text-[10px] text-muted-foreground uppercase font-semibold block">Drawer Cash:</span>
+                                    <span className="font-mono font-bold text-foreground">
+                                        {active_shift.metrics.expected_cash.toLocaleString()} MMK
+                                    </span>
+                                </div>
+                                <div className="border-l border-border/60 pl-3">
+                                    <span className="text-[10px] text-muted-foreground uppercase font-semibold block">Shift Sales:</span>
+                                    <span className="font-mono font-bold text-primary">
+                                        {active_shift.metrics.total_sales.toLocaleString()} MMK ({active_shift.metrics.transaction_count})
+                                    </span>
+                                </div>
+                            </div>
+
+                            {/* Shift Action Buttons */}
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setShowMovementModal(true)}
+                                className="h-8 rounded-lg text-xs font-bold gap-1 text-muted-foreground hover:text-foreground cursor-pointer"
+                                title="Add change or record petty cash expense"
+                            >
+                                <Wallet className="size-3.5" />
+                                Cash In/Out
+                            </Button>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                    setActualCash(active_shift.metrics.expected_cash);
+                                    setShowCloseShiftModal(true);
+                                }}
+                                className="h-8 rounded-lg text-xs font-bold gap-1 text-destructive hover:bg-destructive/10 hover:border-destructive/40 cursor-pointer"
+                                title="End shift, count drawer, and print Z-Report"
+                            >
+                                <Clock className="size-3.5" />
+                                Close Shift
+                            </Button>
+                        </div>
+                    </div>
+                ) : (
+                    <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 sm:p-4 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5">
+                            <div className="p-2 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400">
+                                <AlertCircle className="size-5" />
+                            </div>
+                            <div>
+                                <div className="font-bold text-xs sm:text-sm text-foreground">
+                                    No Active Cashier Shift (ငွေကိုင်အဆိုင်း မဖွင့်ရသေးပါ)
+                                </div>
+                                <p className="text-[11px] text-muted-foreground">
+                                    Please open a shift with starting float before completing sales.
+                                </p>
+                            </div>
+                        </div>
+                        <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => setShowOpenShiftModal(true)}
+                            className="rounded-xl font-bold bg-amber-500 text-white hover:bg-amber-600 shadow-xs text-xs gap-1.5 cursor-pointer"
+                        >
+                            <Clock className="size-3.5" />
+                            Start Shift (အဆိုင်းစတင်ရန်)
+                        </Button>
+                    </div>
+                )}
+
                 {/* Fast Scan Bar (Master Input for physical gun and manual typing) */}
                 <div className="rounded-2xl border border-primary/20 bg-primary/5 p-3 sm:p-4 shadow-xs">
                     <div className="flex flex-col sm:flex-row items-center gap-3">
@@ -1237,6 +1460,385 @@ export default function POS({ payment_methods = [] }: { payment_methods?: Paymen
                             >
                                 <Check className="size-4 mr-1.5" />
                                 Confirmed Payment Done
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+
+                {/* 1. Start Shift Modal */}
+                <Dialog open={showOpenShiftModal} onOpenChange={setShowOpenShiftModal}>
+                    <DialogContent className="sm:max-w-md">
+                        <DialogHeader>
+                            <div className="flex items-center gap-2">
+                                <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                                    <Clock className="size-5" />
+                                </div>
+                                <div>
+                                    <DialogTitle className="text-base font-bold">
+                                        Start Cashier Shift (အဆိုင်းစတင်ရန်)
+                                    </DialogTitle>
+                                    <DialogDescription className="text-xs">
+                                        Enter your opening cash float to initialize drawer balance.
+                                    </DialogDescription>
+                                </div>
+                            </div>
+                        </DialogHeader>
+
+                        <div className="space-y-4 py-2">
+                            <div className="space-y-1.5">
+                                <Label htmlFor="starting-cash" className="text-xs font-bold text-foreground">
+                                    Opening Cash Float (အံဆွဲထဲထည့်မည့် အဖွင့်ငွေ) (MMK)
+                                </Label>
+                                <Input
+                                    id="starting-cash"
+                                    type="number"
+                                    min={0}
+                                    value={startingCash || ''}
+                                    onChange={(e) => setStartingCash(parseFloat(e.target.value) || 0)}
+                                    placeholder="0"
+                                    className="h-11 rounded-xl text-lg font-mono font-bold text-right"
+                                />
+                                {/* Quick float shortcut buttons */}
+                                <div className="flex flex-wrap gap-1.5 pt-1">
+                                    {[0, 30000, 50000, 100000].map((amt) => (
+                                        <button
+                                            key={amt}
+                                            type="button"
+                                            onClick={() => setStartingCash(amt)}
+                                            className="px-2.5 py-1 rounded-lg border border-border/80 text-[11px] font-semibold text-muted-foreground hover:border-primary/50 hover:text-primary transition-all cursor-pointer"
+                                        >
+                                            {amt === 0 ? 'No Float (0 MMK)' : `${amt.toLocaleString()} MMK`}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <Label htmlFor="opening-notes" className="text-xs font-semibold text-foreground">
+                                    Opening Notes / Remark (မှတ်ချက် - မဖြစ်မနေ မလိုပါ)
+                                </Label>
+                                <Input
+                                    id="opening-notes"
+                                    type="text"
+                                    value={openingNotes}
+                                    onChange={(e) => setOpeningNotes(e.target.value)}
+                                    placeholder="E.g. Morning Shift, Started with 50K small change..."
+                                    className="h-9 text-xs rounded-xl"
+                                />
+                            </div>
+                        </div>
+
+                        <DialogFooter>
+                            <Button
+                                type="button"
+                                disabled={isOpeningShift}
+                                onClick={handleOpenShift}
+                                className="w-full h-11 rounded-xl font-bold bg-primary text-primary-foreground hover:bg-primary/90"
+                            >
+                                {isOpeningShift ? (
+                                    <>
+                                        <LoaderCircle className="mr-2 size-4 animate-spin" />
+                                        Starting Shift...
+                                    </>
+                                ) : (
+                                    <>
+                                        <Check className="mr-2 size-4" />
+                                        Open Shift & Start Terminal
+                                    </>
+                                )}
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+
+                {/* 2. Cash In / Cash Out Modal */}
+                <Dialog open={showMovementModal} onOpenChange={setShowMovementModal}>
+                    <DialogContent className="sm:max-w-md">
+                        <DialogHeader>
+                            <div className="flex items-center gap-2">
+                                <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                                    <Wallet className="size-5" />
+                                </div>
+                                <div>
+                                    <DialogTitle className="text-base font-bold">
+                                        Drawer Cash In / Out (အံဆွဲငွေ အသွင်း/အထုတ်)
+                                    </DialogTitle>
+                                    <DialogDescription className="text-xs">
+                                        Record cash float additions or petty cash expenses during shift.
+                                    </DialogDescription>
+                                </div>
+                            </div>
+                        </DialogHeader>
+
+                        <div className="space-y-4 py-2">
+                            {/* Type Toggle: Cash In vs Cash Out */}
+                            <div className="grid grid-cols-2 gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setMovementType('cash_in')}
+                                    className={`flex items-center justify-center gap-1.5 p-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                                        movementType === 'cash_in'
+                                            ? 'border-emerald-500 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-500/30'
+                                            : 'border-border/70 hover:bg-muted/30 text-muted-foreground'
+                                    }`}
+                                >
+                                    <ArrowDownLeft className="size-4" />
+                                    Cash In (ငွေဖြည့်)
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setMovementType('cash_out')}
+                                    className={`flex items-center justify-center gap-1.5 p-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                                        movementType === 'cash_out'
+                                            ? 'border-amber-500 bg-amber-500/10 text-amber-600 dark:text-amber-400 ring-1 ring-amber-500/30'
+                                            : 'border-border/70 hover:bg-muted/30 text-muted-foreground'
+                                    }`}
+                                >
+                                    <ArrowUpRight className="size-4" />
+                                    Cash Out (ငွေထုတ်)
+                                </button>
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <Label htmlFor="movement-amount" className="text-xs font-bold text-foreground">
+                                    Amount (MMK)
+                                </Label>
+                                <Input
+                                    id="movement-amount"
+                                    type="number"
+                                    min={1}
+                                    value={movementAmount || ''}
+                                    onChange={(e) => setMovementAmount(parseFloat(e.target.value) || 0)}
+                                    placeholder="0"
+                                    className="h-10 rounded-xl font-mono font-bold text-right text-base"
+                                />
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <Label htmlFor="movement-reason" className="text-xs font-semibold text-foreground">
+                                    Reason (အကြောင်းပြချက်)
+                                </Label>
+                                <Input
+                                    id="movement-reason"
+                                    type="text"
+                                    value={movementReason}
+                                    onChange={(e) => setMovementReason(e.target.value)}
+                                    placeholder={movementType === 'cash_in' ? 'E.g. Added 1000/5000 change bills...' : 'E.g. Petty cash for drinking water / ice...'}
+                                    className="h-9 text-xs rounded-xl"
+                                />
+                                {/* Quick reason chips */}
+                                <div className="flex flex-wrap gap-1.5 pt-1">
+                                    {(movementType === 'cash_in'
+                                        ? ['Added change bills (အကြွေဖြည့်)', 'Float from owner', 'Extra change']
+                                        : ['Drinking water / Ice', 'Electricity bill / Fuel', 'Cash drop to safe']
+                                    ).map((reason) => (
+                                        <button
+                                            key={reason}
+                                            type="button"
+                                            onClick={() => setMovementReason(reason)}
+                                            className="px-2 py-0.5 rounded-md border border-border/70 text-[10px] text-muted-foreground hover:text-foreground cursor-pointer"
+                                        >
+                                            {reason}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+
+                        <DialogFooter>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setShowMovementModal(false)}
+                                className="rounded-xl text-xs"
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                type="button"
+                                disabled={isSubmittingMovement || movementAmount <= 0 || !movementReason.trim()}
+                                onClick={handleRecordMovement}
+                                className="rounded-xl font-bold bg-primary text-primary-foreground hover:bg-primary/90 text-xs"
+                            >
+                                {isSubmittingMovement ? (
+                                    <>
+                                        <LoaderCircle className="mr-1.5 size-3.5 animate-spin" />
+                                        Recording...
+                                    </>
+                                ) : (
+                                    'Record Adjustment'
+                                )}
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+
+                {/* 3. Close Shift & Z-Report Modal */}
+                <Dialog open={showCloseShiftModal} onOpenChange={setShowCloseShiftModal}>
+                    <DialogContent className="sm:max-w-lg">
+                        <DialogHeader>
+                            <div className="flex items-center gap-2">
+                                <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                                    <Clock className="size-5" />
+                                </div>
+                                <div>
+                                    <DialogTitle className="text-base font-bold">
+                                        Close Shift & Daily Reconciliation (အဆိုင်းသိမ်းရန်)
+                                    </DialogTitle>
+                                    <DialogDescription className="text-xs">
+                                        Count physical cash in drawer to reconcile with system records.
+                                    </DialogDescription>
+                                </div>
+                            </div>
+                        </DialogHeader>
+
+                        {active_shift && (
+                            <div className="space-y-4 py-1">
+                                {/* Summary Grid */}
+                                <div className="grid grid-cols-2 gap-2 text-xs bg-muted/20 p-3 rounded-xl border border-border/70">
+                                    <div>
+                                        <span className="text-muted-foreground text-[11px] block">Shift Number:</span>
+                                        <span className="font-mono font-bold text-foreground">{active_shift.shift_number}</span>
+                                    </div>
+                                    <div>
+                                        <span className="text-muted-foreground text-[11px] block">Total Shift Revenue:</span>
+                                        <span className="font-mono font-bold text-primary">
+                                            {active_shift.metrics.total_sales.toLocaleString()} MMK ({active_shift.metrics.transaction_count} bills)
+                                        </span>
+                                    </div>
+                                    <div className="border-t border-border/50 pt-1.5 mt-1">
+                                        <span className="text-muted-foreground text-[11px] block">Opening Float:</span>
+                                        <span className="font-mono font-bold text-foreground">
+                                            {active_shift.starting_cash.toLocaleString()} MMK
+                                        </span>
+                                    </div>
+                                    <div className="border-t border-border/50 pt-1.5 mt-1">
+                                        <span className="text-muted-foreground text-[11px] block">Cash Sales In:</span>
+                                        <span className="font-mono font-bold text-emerald-600">
+                                            +{active_shift.metrics.cash_sales.toLocaleString()} MMK
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {/* Expected Cash in Drawer */}
+                                <div className="rounded-xl border border-primary/30 bg-primary/5 p-3.5 flex items-center justify-between">
+                                    <div>
+                                        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
+                                            Expected Cash in Drawer (စနစ်အရ အံဆွဲထဲရှိရမည့်ငွေ)
+                                        </span>
+                                        <p className="text-[11px] text-muted-foreground">Float + Cash Sales + Adjustments</p>
+                                    </div>
+                                    <div className="text-xl font-black font-mono text-primary">
+                                        {active_shift.metrics.expected_cash.toLocaleString()}{' '}
+                                        <span className="text-xs font-normal">MMK</span>
+                                    </div>
+                                </div>
+
+                                {/* Physical Counted Cash Input */}
+                                <div className="space-y-1.5">
+                                    <div className="flex items-center justify-between">
+                                        <Label htmlFor="actual-cash" className="text-xs font-bold text-foreground">
+                                            Actual Counted Physical Cash (လက်ထဲ ရေတွက်ရရှိသော ငွေသား) (MMK)
+                                        </Label>
+                                        <button
+                                            type="button"
+                                            onClick={() => setActualCash(active_shift.metrics.expected_cash)}
+                                            className="text-xs font-semibold text-primary hover:underline cursor-pointer"
+                                        >
+                                            Auto-Match Expected
+                                        </button>
+                                    </div>
+                                    <Input
+                                        id="actual-cash"
+                                        type="number"
+                                        min={0}
+                                        value={actualCash || ''}
+                                        onChange={(e) => setActualCash(parseFloat(e.target.value) || 0)}
+                                        placeholder="0"
+                                        className="h-11 rounded-xl text-lg font-mono font-bold text-right"
+                                    />
+                                </div>
+
+                                {/* Discrepancy Live Feedback */}
+                                {actualCash > 0 && (
+                                    <div
+                                        className={`rounded-xl border p-3 flex items-center justify-between ${
+                                            actualCash === active_shift.metrics.expected_cash
+                                                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                                                : actualCash > active_shift.metrics.expected_cash
+                                                ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                                                : 'border-destructive/30 bg-destructive/10 text-destructive'
+                                        }`}
+                                    >
+                                        <div className="flex items-center gap-2">
+                                            {actualCash === active_shift.metrics.expected_cash ? (
+                                                <CheckCircle2 className="size-4 text-emerald-600" />
+                                            ) : actualCash > active_shift.metrics.expected_cash ? (
+                                                <AlertCircle className="size-4 text-amber-600" />
+                                            ) : (
+                                                <XCircle className="size-4 text-destructive" />
+                                            )}
+                                            <span className="text-xs font-bold">
+                                                {actualCash === active_shift.metrics.expected_cash
+                                                    ? 'Drawer Balanced (ငွေစာရင်း ကိုက်ညီပါသည်)'
+                                                    : actualCash > active_shift.metrics.expected_cash
+                                                    ? 'Cash Over (ငွေပိုနေပါသည်)'
+                                                    : 'Cash Short (ငွေလိုနေပါသည်)'}
+                                            </span>
+                                        </div>
+                                        <div className="font-mono font-black text-sm">
+                                            {actualCash === active_shift.metrics.expected_cash
+                                                ? '0 MMK'
+                                                : actualCash > active_shift.metrics.expected_cash
+                                                ? `+${(actualCash - active_shift.metrics.expected_cash).toLocaleString()} MMK`
+                                                : `-${(active_shift.metrics.expected_cash - actualCash).toLocaleString()} MMK`}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Closing Notes */}
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="closing-notes" className="text-xs font-semibold text-foreground">
+                                        Closing Remarks / Reason for Discrepancy (မှတ်ချက်)
+                                    </Label>
+                                    <Input
+                                        id="closing-notes"
+                                        type="text"
+                                        value={closingNotes}
+                                        onChange={(e) => setClosingNotes(e.target.value)}
+                                        placeholder="E.g. Handed over drawer to Evening Shift Cashier..."
+                                        className="h-9 text-xs rounded-xl"
+                                    />
+                                </div>
+                            </div>
+                        )}
+
+                        <DialogFooter>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setShowCloseShiftModal(false)}
+                                className="rounded-xl text-xs"
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                type="button"
+                                disabled={isClosingShift || actualCash < 0}
+                                onClick={handleCloseShift}
+                                className="rounded-xl font-bold bg-primary text-primary-foreground hover:bg-primary/90 text-xs gap-1.5"
+                            >
+                                {isClosingShift ? (
+                                    <>
+                                        <LoaderCircle className="mr-1.5 size-3.5 animate-spin" />
+                                        Closing Shift...
+                                    </>
+                                ) : (
+                                    <>
+                                        <Printer className="size-3.5 mr-1" />
+                                        Close Shift & Print Z-Report
+                                    </>
+                                )}
                             </Button>
                         </DialogFooter>
                     </DialogContent>

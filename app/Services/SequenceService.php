@@ -61,4 +61,9 @@ class SequenceService
     {
         return sprintf('RET-%d-%06d', now()->year, $this->next('return'));
     }
+
+    public function shiftNumber(): string
+    {
+        return sprintf('SH-%d-%05d', now()->year, $this->next('shift'));
+    }
 }

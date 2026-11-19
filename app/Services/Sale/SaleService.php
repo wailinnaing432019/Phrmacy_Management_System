@@ -2,6 +2,7 @@
 
 namespace App\Services\Sale;
 
+use App\Models\CashierShift;
 use App\Models\Medicine;
 use App\Models\Order;
 use App\Models\Sale;
@@ -82,10 +83,16 @@ class SaleService
                 $primaryRef = $first['transaction_ref'] ?? ($validated['payment_ref'] ?? null);
             }
 
+            $activeShift = CashierShift::query()
+                ->where('user_id', auth()->id())
+                ->where('status', 'open')
+                ->first();
+
             $sale = Sale::create([
                 'invoice_no' => $this->sequences->invoiceNumber(),
                 'total' => 0,
                 'sale_by' => auth()->id(),
+                'cashier_shift_id' => $activeShift?->id,
                 'received_amount' => $validated['received'],
                 'refund_amount' => 0,
                 'payment_method' => strtoupper($primaryMethod),

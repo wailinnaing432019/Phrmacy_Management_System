@@ -15,6 +15,7 @@ import { type NavItem, type SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
 import {
     ChevronDown,
+    Clock,
     LayoutDashboard,
     LogOut,
     Receipt,
@@ -24,6 +25,7 @@ import {
 
 const cashierNavItems: NavItem[] = [
     { title: 'POS Terminal', href: '/cashier/pos', icon: Receipt },
+    { title: 'Shifts & Z-Report', href: '/cashier/shifts', icon: Clock },
     { title: 'Sale Records', href: '/cashier/sale', icon: ShoppingCart },
     { title: 'Returns', href: '/returns', icon: RotateCcw },
     { title: 'Dashboard', href: '/cashier/dashboard', icon: LayoutDashboard },

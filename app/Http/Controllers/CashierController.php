@@ -33,8 +33,21 @@ class CashierController extends Controller
                 'instructions' => $p->instructions,
             ]);
 
+        $activeShift = \App\Models\CashierShift::query()
+            ->where('user_id', auth()->id())
+            ->where('status', 'open')
+            ->first();
+
         return Inertia::render('cashier/Pos', [
             'payment_methods' => $paymentMethods,
+            'active_shift' => $activeShift ? [
+                'id' => $activeShift->id,
+                'shift_number' => $activeShift->shift_number,
+                'status' => $activeShift->status,
+                'starting_cash' => (float) $activeShift->starting_cash,
+                'opened_at' => $activeShift->opened_at?->format('Y-m-d H:i:s'),
+                'metrics' => $activeShift->getLiveMetrics(),
+            ] : null,
         ]);
     }
 

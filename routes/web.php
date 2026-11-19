@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BarcodeController;
 use App\Http\Controllers\CashierController;
+use App\Http\Controllers\CashierShiftController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GoogleController;
@@ -67,20 +68,33 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::post('/payment-methods/{paymentMethod}', [PaymentMethodController::class, 'update'])->name('payment-methods.update.post');
     Route::resource('/payment-methods', PaymentMethodController::class)->except(['create', 'edit', 'show']);
     Route::patch('/payment-methods/{paymentMethod}/toggle', [PaymentMethodController::class, 'toggle'])->name('payment-methods.toggle');
+
+    Route::get('/shifts', [CashierShiftController::class, 'index'])->name('shifts.index');
+    Route::get('/shifts/{shift}', [CashierShiftController::class, 'show'])->name('shifts.show');
+    Route::get('/shifts/{shift}/z-report', [CashierShiftController::class, 'zReport'])->name('shifts.z-report');
 });
 
-Route::prefix('cashier')->middleware(['auth', 'verified', 'role:cashier'])->controller(CashierController::class)->group(function () {
-    Route::get('/pos', 'index')->name('cashier.pos');
-    Route::get('/sale', 'sale')->name('cashier.sale');
-    Route::get('/sale/{sale}', 'show')->name('cashier.sale.show');
-    Route::get('/dashboard', 'dashboard')->name('cashier.dashboard');
+Route::prefix('cashier')->middleware(['auth', 'verified', 'role:cashier,admin'])->group(function () {
+    Route::controller(CashierController::class)->group(function () {
+        Route::get('/pos', 'index')->name('cashier.pos');
+        Route::get('/sale', 'sale')->name('cashier.sale');
+        Route::get('/sale/{sale}', 'show')->name('cashier.sale.show');
+        Route::get('/dashboard', 'dashboard')->name('cashier.dashboard');
 
-    Route::post('/pos/complete-sale', [SaleController::class, 'store'])->name('pos.sale');
+        Route::post('/pos/complete-sale', [SaleController::class, 'store'])->name('pos.sale');
 
-    Route::get('/pos/invoice/{id}', [PosController::class, 'invoice'])->name('cashier.invoice');
-    Route::get('/pos/lookup/{barcode}', [POSController::class, 'lookup'])
-        ->where('barcode', '[A-Za-z0-9._-]{1,64}')
-        ->middleware('throttle:120,1');
+        Route::get('/pos/invoice/{id}', [POSController::class, 'invoice'])->name('cashier.invoice');
+        Route::get('/pos/lookup/{barcode}', [POSController::class, 'lookup'])
+            ->where('barcode', '[A-Za-z0-9._-]{1,64}')
+            ->middleware('throttle:120,1');
+    });
+
+    Route::get('/shifts', [CashierShiftController::class, 'index'])->name('cashier.shifts.index');
+    Route::post('/shifts/open', [CashierShiftController::class, 'open'])->name('cashier.shifts.open');
+    Route::post('/shifts/movement', [CashierShiftController::class, 'movement'])->name('cashier.shifts.movement');
+    Route::post('/shifts/{shift}/close', [CashierShiftController::class, 'close'])->name('cashier.shifts.close');
+    Route::get('/shifts/{shift}', [CashierShiftController::class, 'show'])->name('cashier.shifts.show');
+    Route::get('/shifts/{shift}/z-report', [CashierShiftController::class, 'zReport'])->name('cashier.shifts.z-report');
 });
 
 Route::middleware(['auth', 'verified', 'role:admin,cashier', 'throttle:120,1'])

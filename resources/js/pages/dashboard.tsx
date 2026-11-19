@@ -292,22 +292,22 @@ export default function Dashboard({
                             </p>
                         </div>
 
-                        {/* Quick Navigation Buttons */}
+                        {/* Quick Navigation Buttons (Management Only) */}
                         <div className="flex flex-wrap items-center gap-2">
                             <Link
-                                href="/cashier/pos"
+                                href="/medicines/create"
                                 className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-primary-foreground shadow-sm shadow-primary/30 hover:bg-primary/90 transition-all cursor-pointer"
                             >
-                                <Receipt className="size-3.5" />
-                                <span>POS Terminal</span>
+                                <Plus className="size-3.5" />
+                                <span>Add Medicine</span>
                             </Link>
 
                             <Link
-                                href="/medicines/create"
+                                href="/shifts"
                                 className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground shadow-xs hover:bg-accent transition-all cursor-pointer"
                             >
-                                <Plus className="size-3.5 text-primary" />
-                                <span>Add Medicine</span>
+                                <Clock className="size-3.5 text-primary" />
+                                <span>Cashier Shifts</span>
                             </Link>
 
                             <Link
@@ -315,7 +315,7 @@ export default function Dashboard({
                                 className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground shadow-xs hover:bg-accent transition-all cursor-pointer"
                             >
                                 <BarChart3 className="size-3.5 text-primary" />
-                                <span>Full Reports</span>
+                                <span>Reports & Analytics</span>
                             </Link>
                         </div>
                     </div>
@@ -496,13 +496,14 @@ export default function Dashboard({
                                     <p className="text-xs text-muted-foreground">
                                         No active cashier shift is currently running on the counter terminal.
                                     </p>
-                                    <Link href="/cashier/pos" className="block">
+                                    <Link href="/shifts" className="block">
                                         <Button
+                                            variant="outline"
                                             size="sm"
-                                            className="w-full h-8 rounded-xl text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
+                                            className="w-full h-8 rounded-xl text-xs font-semibold gap-1.5 cursor-pointer"
                                         >
-                                            <Receipt className="size-3.5 mr-1.5" />
-                                            Open POS Terminal
+                                            <Clock className="size-3.5 mr-1.5" />
+                                            Manage Cashier Shifts
                                         </Button>
                                     </Link>
                                 </div>

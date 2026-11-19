@@ -79,7 +79,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
 });
 
-Route::prefix('cashier')->middleware(['auth', 'verified', 'role:cashier,admin'])->group(function () {
+Route::prefix('cashier')->middleware(['auth', 'verified', 'role:cashier'])->group(function () {
     Route::controller(CashierController::class)->group(function () {
         Route::get('/pos', 'index')->name('cashier.pos');
         Route::get('/sale', 'sale')->name('cashier.sale');

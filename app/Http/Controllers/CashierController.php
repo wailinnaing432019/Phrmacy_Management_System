@@ -18,6 +18,10 @@ class CashierController extends Controller
 
     public function index()
     {
+        if (auth()->user()?->role !== 'cashier') {
+            abort(403, 'Admins cannot access the POS terminal. Management access only.');
+        }
+
         $paymentMethods = \App\Models\PaymentMethod::query()
             ->where('is_active', true)
             ->orderBy('sort_order')

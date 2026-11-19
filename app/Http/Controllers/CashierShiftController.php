@@ -179,14 +179,16 @@ class CashierShiftController extends Controller
         });
 
         $cashiers = $isAdmin
-            ? User::query()->where('role', 'cashier')->orWhere('role', 'admin')->select('id', 'name')->get()
+            ? User::query()->where('role', 'cashier')->select('id', 'name')->get()
             : [];
 
-        // Check if current user has an active shift
-        $myActiveShift = CashierShift::query()
-            ->where('user_id', auth()->id())
-            ->where('status', 'open')
-            ->first();
+        // Check if current user has an active shift (cashiers only, admins do not operate cashier shifts)
+        $myActiveShift = (! $isAdmin)
+            ? CashierShift::query()
+                ->where('user_id', auth()->id())
+                ->where('status', 'open')
+                ->first()
+            : null;
 
         return Inertia::render('shifts/Index', [
             'shifts' => $shifts,

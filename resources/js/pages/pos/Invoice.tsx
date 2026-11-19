@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { ArrowLeft, Printer, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 
@@ -37,6 +37,8 @@ interface SaleData {
 }
 
 export default function Invoice({ sale }: { sale: SaleData }) {
+    const { auth } = usePage().props as { auth?: { user?: { role?: string } } };
+    const isAdmin = auth?.user?.role === 'admin';
     const hasAutoPrinted = useRef(false);
 
     const handlePrint = () => {
@@ -111,13 +113,23 @@ export default function Invoice({ sale }: { sale: SaleData }) {
 
             {/* Top Toolbar (Hidden during print) */}
             <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3 w-full max-w-[340px]">
-                <Link
-                    href="/cashier/pos"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-primary transition-colors"
-                >
-                    <ArrowLeft className="size-4" />
-                    <span>Back to POS</span>
-                </Link>
+                {isAdmin ? (
+                    <Link
+                        href="/sales"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-primary transition-colors"
+                    >
+                        <ArrowLeft className="size-4" />
+                        <span>Back to Sales</span>
+                    </Link>
+                ) : (
+                    <Link
+                        href="/cashier/pos"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-primary transition-colors"
+                    >
+                        <ArrowLeft className="size-4" />
+                        <span>Back to POS</span>
+                    </Link>
+                )}
 
                 <div className="flex items-center gap-2">
                     <button

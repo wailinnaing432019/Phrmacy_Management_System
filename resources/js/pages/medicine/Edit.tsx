@@ -506,6 +506,20 @@ export default function Edit({
                                     </div>
                                 )}
 
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="medicine_barcode" className="text-xs font-semibold">
+                                        Barcode / UPC
+                                    </Label>
+                                    <Input
+                                        id="medicine_barcode"
+                                        value={data.medicine_barcode}
+                                        onChange={(e) => setData('medicine_barcode', e.target.value)}
+                                        className="font-mono text-xs rounded-xl"
+                                        placeholder="Scan or enter barcode"
+                                    />
+                                    <InputError message={errors.medicine_barcode} />
+                                </div>
+
                                 {/* Available toggle */}
                                 <div className="flex items-center justify-between rounded-xl border border-border/70 p-3 bg-muted/20">
                                     <div className="space-y-0.5">

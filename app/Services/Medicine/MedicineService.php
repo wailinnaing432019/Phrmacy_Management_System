@@ -151,7 +151,7 @@ class MedicineService
                 'base_unit' => $data['base_unit'] ?? 'Piece',
                 'qty' => $data['qty'],
                 'stock_limit' => $data['stock_limit'],
-                'medicine_barcode' => $this->generateBarcode(),
+                'medicine_barcode' => ! empty($data['medicine_barcode']) ? trim($data['medicine_barcode']) : $this->generateBarcode(),
                 'image' => $image?->store('medicines', 'public') ?? '',
                 'status' => $data['status'] ?? 'available',
             ]);
@@ -206,8 +206,7 @@ class MedicineService
                 }
             }
 
-            /** @var Medicine $medicine */
-            $medicine = $this->medicines->update($medicine, [
+            $updatePayload = [
                 'name' => $data['name'],
                 'category_id' => $data['category_id'],
                 'description' => $data['description'],
@@ -216,7 +215,14 @@ class MedicineService
                 'stock_limit' => $data['stock_limit'],
                 'image' => $filePath,
                 'status' => $data['status'] ?? 'available',
-            ]);
+            ];
+
+            if (array_key_exists('medicine_barcode', $data) && ! empty($data['medicine_barcode'])) {
+                $updatePayload['medicine_barcode'] = trim($data['medicine_barcode']);
+            }
+
+            /** @var Medicine $medicine */
+            $medicine = $this->medicines->update($medicine, $updatePayload);
 
             // Sync packaging units
             if (isset($data['packaging_units']) && is_array($data['packaging_units'])) {

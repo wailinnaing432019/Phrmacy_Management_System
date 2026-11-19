@@ -89,6 +89,12 @@ class MedicineController extends Controller
                 'max:255',
                 Rule::unique('medicines', 'name')->whereNull('deleted_at'),
             ],
+            'medicine_barcode' => [
+                'nullable',
+                'string',
+                'max:64',
+                Rule::unique('medicines', 'medicine_barcode')->whereNull('deleted_at'),
+            ],
             'category_id' => 'required|exists:categories,id',
             'description' => 'nullable|string',
             'base_unit' => 'nullable|string|max:50',
@@ -161,6 +167,14 @@ class MedicineController extends Controller
                 'string',
                 'max:255',
                 Rule::unique('medicines', 'name')
+                    ->ignore($medicine->id)
+                    ->whereNull('deleted_at'),
+            ],
+            'medicine_barcode' => [
+                'nullable',
+                'string',
+                'max:64',
+                Rule::unique('medicines', 'medicine_barcode')
                     ->ignore($medicine->id)
                     ->whereNull('deleted_at'),
             ],

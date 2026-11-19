@@ -18,6 +18,7 @@ import { type BreadcrumbItem } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/react';
 import {
     ArrowLeft,
+    Barcode,
     Calendar,
     DollarSign,
     Image as ImageIcon,
@@ -228,6 +229,29 @@ export default function Create({ categories = [] }: { categories: Category[] }) 
                                         </SelectContent>
                                     </Select>
                                     <InputError message={errors.category_id} />
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <div className="flex items-center justify-between">
+                                        <Label htmlFor="medicine_barcode" className="text-xs font-semibold">
+                                            Manufacturer Barcode / UPC
+                                        </Label>
+                                        <span className="text-[11px] text-muted-foreground font-mono">Leave blank to auto-generate</span>
+                                    </div>
+                                    <div className="relative">
+                                        <Barcode className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                                        <Input
+                                            id="medicine_barcode"
+                                            value={data.medicine_barcode}
+                                            onChange={(e) => setData('medicine_barcode', e.target.value)}
+                                            placeholder="Scan manufacturer barcode or type barcode number"
+                                            className="rounded-xl pl-9 font-mono text-xs"
+                                        />
+                                    </div>
+                                    <p className="text-[11px] text-muted-foreground">
+                                        If the medicine box has an existing barcode, scan or enter it here. If left blank, the system will auto-generate a MED barcode.
+                                    </p>
+                                    <InputError message={errors.medicine_barcode} />
                                 </div>
 
                                 <div className="space-y-1.5">

@@ -707,14 +707,14 @@ export default function Dashboard({
                                         />
                                         <Tooltip
                                             contentStyle={{
-                                                backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                                                backgroundColor: 'var(--color-card, #1f2636)',
                                                 borderRadius: '0.75rem',
-                                                border: '1px solid rgba(0, 0, 0, 0.08)',
-                                                boxShadow: '0 8px 24px -4px rgba(0, 0, 0, 0.12)',
+                                                border: '1px solid var(--color-border, #333e54)',
+                                                boxShadow: '0 8px 24px -4px rgba(0, 0, 0, 0.3)',
                                                 padding: '8px 12px',
                                             }}
-                                            labelStyle={{ fontWeight: 700, color: '#0f172a', marginBottom: 4 }}
-                                            itemStyle={{ color: '#7700a0', fontWeight: 600 }}
+                                            labelStyle={{ fontWeight: 700, color: 'var(--color-foreground, #edf0f6)', marginBottom: 4 }}
+                                            itemStyle={{ color: 'var(--color-primary, #a855f7)', fontWeight: 600 }}
                                             formatter={(value: number) => [`${Number(value).toLocaleString()} MMK`, 'Revenue']}
                                         />
                                         <Area

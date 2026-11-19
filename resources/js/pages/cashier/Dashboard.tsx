@@ -59,51 +59,63 @@ const Dashboard: React.FC<DashboardProps> = ({
                 {/* Charts Section */}
                 <div className="grid gap-6 md:grid-cols-2">
                     {/* Monthly Sales Chart */}
-                    <div className="  p-6 rounded-xl shadow border border-gray-200 h-[400px]">
-                        <h2 className="text-lg font-semibold mb-4 text-gray-800">Monthly Sales</h2>
+                    <div className="bg-card text-card-foreground p-6 rounded-2xl shadow-xs border border-border/80 h-[400px]">
+                        <h2 className="text-lg font-bold mb-4 text-foreground">Monthly Sales</h2>
                         {daily_sales.length > 0 ? (
                             <ResponsiveContainer width="100%" height="90%">
                                 <LineChart data={daily_sales} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
-                                    <XAxis dataKey="date" tick={{ fill: '#555' }} />
-                                    <YAxis tick={{ fill: '#555' }} />
+                                    <CartesianGrid strokeDasharray="3 3" stroke="currentColor" opacity={0.1} />
+                                    <XAxis dataKey="date" tick={{ fill: 'currentColor', fontSize: 11, opacity: 0.7 }} />
+                                    <YAxis tick={{ fill: 'currentColor', fontSize: 11, opacity: 0.7 }} />
                                     <Tooltip
-                                        contentStyle={{ borderRadius: '0.5rem', border: 'none', boxShadow: '0 2px 10px rgba(0,0,0,0.1)' }}
-                                        labelStyle={{ color: '#333', fontWeight: 'bold' }}
-                                        itemStyle={{ color: '#666' }}
-                                        formatter={(value: number) => `${value} MMK`}
+                                        contentStyle={{
+                                            backgroundColor: 'var(--color-card, #1f2636)',
+                                            color: 'var(--color-foreground, #edf0f6)',
+                                            borderRadius: '0.75rem',
+                                            border: '1px solid var(--color-border, #333e54)',
+                                            boxShadow: '0 8px 24px -4px rgba(0,0,0,0.3)',
+                                        }}
+                                        labelStyle={{ color: 'var(--color-foreground, #edf0f6)', fontWeight: 'bold' }}
+                                        itemStyle={{ color: 'var(--color-primary, #a855f7)' }}
+                                        formatter={(value: number) => `${Number(value).toLocaleString()} MMK`}
                                     />
                                     <Line type="monotone" dataKey="total" stroke="#0d9488" activeDot={{ r: 8 }} strokeWidth={2.5} name="Daily Sales" />
                                 </LineChart>
                             </ResponsiveContainer>
                         ) : (
-                            <div className="flex items-center justify-center h-full text-gray-500">
+                            <div className="flex items-center justify-center h-full text-muted-foreground">
                                 No monthly sales data available.
                             </div>
                         )}
                     </div>
 
                     {/* Top Medicines Chart */}
-                    <div className="  p-6 rounded-xl shadow border border-gray-200 h-[400px]">
-                        <h2 className="text-lg font-semibold mb-4 text-gray-800">Top 5 Medicines</h2>
+                    <div className="bg-card text-card-foreground p-6 rounded-2xl shadow-xs border border-border/80 h-[400px]">
+                        <h2 className="text-lg font-bold mb-4 text-foreground">Top 5 Medicines</h2>
                         {top_medicines.length > 0 ? (
                             <ResponsiveContainer width="100%" height="90%">
                                 <BarChart data={top_medicines} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
-                                    <XAxis dataKey="name" tick={{ fill: '#0d9488' }} />
-                                    <YAxis tick={{ fill: '#0d9488' }} />
+                                    <CartesianGrid strokeDasharray="3 3" stroke="currentColor" opacity={0.1} />
+                                    <XAxis dataKey="name" tick={{ fill: 'currentColor', fontSize: 11, opacity: 0.7 }} />
+                                    <YAxis tick={{ fill: 'currentColor', fontSize: 11, opacity: 0.7 }} />
                                     <Tooltip
-                                        contentStyle={{ borderRadius: '0.5rem', border: 'none', boxShadow: '0 2px 10px rgba(0,0,0,0.1)' }}
-                                        labelStyle={{ color: '#333', fontWeight: 'bold' }}
-                                        itemStyle={{ color: '#666' }}
-                                        formatter={(value: number) => `${value} MMK`}
+                                        contentStyle={{
+                                            backgroundColor: 'var(--color-card, #1f2636)',
+                                            color: 'var(--color-foreground, #edf0f6)',
+                                            borderRadius: '0.75rem',
+                                            border: '1px solid var(--color-border, #333e54)',
+                                            boxShadow: '0 8px 24px -4px rgba(0,0,0,0.3)',
+                                        }}
+                                        labelStyle={{ color: 'var(--color-foreground, #edf0f6)', fontWeight: 'bold' }}
+                                        itemStyle={{ color: 'var(--color-primary, #a855f7)' }}
+                                        formatter={(value: number) => `${Number(value).toLocaleString()} MMK`}
                                     />
                                     <Legend wrapperStyle={{ paddingTop: '10px' }} />
                                     <Bar dataKey="sales" fill="#0284c7" name="Sales" radius={[5, 5, 0, 0]} />
                                 </BarChart>
                             </ResponsiveContainer>
                         ) : (
-                            <div className="flex items-center justify-center h-full text-gray-500">
+                            <div className="flex items-center justify-center h-full text-muted-foreground">
                                 No top medicines data available.
                             </div>
                         )}
@@ -112,42 +124,45 @@ const Dashboard: React.FC<DashboardProps> = ({
 
 
 
-                <div className=" p-6 rounded-xl shadow md:col-span-2">
-                    <h2 className="text-lg font-semibold mb-4 text-gray-800">Medicine Alerts</h2>
+                <div className="bg-card text-card-foreground p-6 rounded-2xl shadow-xs border border-border/80 md:col-span-2">
+                    <h2 className="text-lg font-bold mb-4 text-foreground">Medicine Alerts</h2>
                     {medicine_alerts.length > 0 ? (
-                        <div className="overflow-x-auto rounded-lg border border-gray-200">
-                            <table className="min-w-full divide-y divide-gray-200">
-                                <thead className="bg-gray-50">
+                        <div className="overflow-x-auto rounded-xl border border-border/70">
+                            <table className="min-w-full divide-y divide-border/60">
+                                <thead className="bg-muted/50">
                                     <tr>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                                             Medicine Name
                                         </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                                             Current Stock
                                         </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                                             Status
                                         </th>
                                     </tr>
                                 </thead>
-                                <tbody className="  divide-y divide-gray-200">
+                                <tbody className="divide-y divide-border/60">
                                     {medicine_alerts.map((item, index) => (
                                         <tr key={index}>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm font-medium   text-blue-600">
-
+                                            <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-foreground">
                                                 {item.name}
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-700">
+                                            <td className="px-6 py-4 whitespace-nowrap text-sm font-bold font-mono text-foreground">
                                                 {item.stock}
                                             </td>
-                                            <td
-                                                className={`px-6 py-4 whitespace-nowrap text-sm font-semibold
-                  ${item.status === 'Expired' ? 'text-red-600' : ''}
-                  ${item.status === 'Near Expiry' ? 'text-orange-500' : ''}
-                  ${item.status === 'Low Stock' ? 'text-yellow-600' : ''}
-                `}
-                                            >
-                                                {item.status}
+                                            <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold">
+                                                <span
+                                                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                                                        item.status === 'Expired'
+                                                            ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30'
+                                                            : item.status === 'Near Expiry'
+                                                            ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30'
+                                                            : 'bg-orange-500/15 text-orange-600 dark:text-orange-400 border border-orange-500/30'
+                                                    }`}
+                                                >
+                                                    {item.status}
+                                                </span>
                                             </td>
                                         </tr>
                                     ))}
@@ -155,7 +170,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                             </table>
                         </div>
                     ) : (
-                        <div className="flex items-center justify-center h-24 text-gray-500">
+                        <div className="flex items-center justify-center h-24 text-muted-foreground">
                             No medicine alerts to display.
                         </div>
                     )}

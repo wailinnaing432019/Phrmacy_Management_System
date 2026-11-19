@@ -64,6 +64,7 @@ import { toast } from 'sonner';
 
 export type ActiveShiftData = {
     id: number;
+    uuid?: string;
     shift_number: string;
     status: 'open' | 'closed';
     starting_cash: number;
@@ -525,9 +526,9 @@ export default function POS({
         if (!active_shift) return;
 
         setIsClosingShift(true);
-        const shiftId = active_shift.id;
+        const shiftKey = active_shift.uuid || active_shift.id;
         router.post(
-            `/cashier/shifts/${shiftId}/close`,
+            `/cashier/shifts/${shiftKey}/close`,
             {
                 actual_cash: actualCash,
                 closing_notes: closingNotes,
@@ -537,7 +538,7 @@ export default function POS({
                 onSuccess: () => {
                     toast.success('Shift closed successfully! Opening Z-Report...');
                     setShowCloseShiftModal(false);
-                    window.open(`/cashier/shifts/${shiftId}/z-report`, '_blank');
+                    window.open(`/cashier/shifts/${shiftKey}/z-report`, '_blank');
                 },
                 onError: (errs) => {
                     const msg = Object.values(errs)[0] || 'Failed to close shift';

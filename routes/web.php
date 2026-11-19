@@ -13,6 +13,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentMethodController;
 use App\Http\Controllers\POSController;
 use App\Http\Controllers\PurchasedItemController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\SaleReturnController;
 use App\Http\Controllers\SiteContentController;
@@ -72,6 +73,9 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::get('/shifts', [CashierShiftController::class, 'index'])->name('shifts.index');
     Route::get('/shifts/{shift}', [CashierShiftController::class, 'show'])->name('shifts.show');
     Route::get('/shifts/{shift}/z-report', [CashierShiftController::class, 'zReport'])->name('shifts.z-report');
+
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
 });
 
 Route::prefix('cashier')->middleware(['auth', 'verified', 'role:cashier,admin'])->group(function () {

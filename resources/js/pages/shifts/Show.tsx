@@ -31,6 +31,7 @@ import {
 
 type ShiftDetails = {
     id: number;
+    uuid?: string;
     shift_number: string;
     status: 'open' | 'closed';
     opened_at: string;
@@ -88,15 +89,16 @@ type Props = {
 };
 
 export default function Show({ shift, is_admin }: Props) {
+    const shiftKey = shift.uuid || shift.id;
     const zReportUrl = is_admin
-        ? `/shifts/${shift.id}/z-report`
-        : `/cashier/shifts/${shift.id}/z-report`;
+        ? `/shifts/${shiftKey}/z-report`
+        : `/cashier/shifts/${shiftKey}/z-report`;
     const backUrl = is_admin ? '/shifts' : '/cashier/shifts';
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Dashboard', href: '/dashboard' },
         { title: 'Cashier Shifts', href: '/shifts' },
-        { title: shift.shift_number, href: `/shifts/${shift.id}` },
+        { title: shift.shift_number, href: is_admin ? `/shifts/${shiftKey}` : `/cashier/shifts/${shiftKey}` },
     ];
 
     const content = (

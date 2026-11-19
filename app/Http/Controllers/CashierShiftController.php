@@ -128,7 +128,8 @@ class CashierShiftController extends Controller
 
         return back()->with([
             'success' => "Shift {$shift->shift_number} closed successfully.",
-            'closed_shift_id' => $shift->id,
+            'closed_shift_id' => $shift->uuid,
+            'closed_shift_uuid' => $shift->uuid,
         ]);
     }
 
@@ -159,6 +160,7 @@ class CashierShiftController extends Controller
 
             return [
                 'id' => $shift->id,
+                'uuid' => $shift->uuid,
                 'shift_number' => $shift->shift_number,
                 'status' => $shift->status,
                 'opened_at' => $shift->opened_at?->format('Y-m-d H:i:s'),
@@ -193,6 +195,7 @@ class CashierShiftController extends Controller
             'is_admin' => $isAdmin,
             'my_active_shift' => $myActiveShift ? [
                 'id' => $myActiveShift->id,
+                'uuid' => $myActiveShift->uuid,
                 'shift_number' => $myActiveShift->shift_number,
                 'starting_cash' => (float) $myActiveShift->starting_cash,
                 'opened_at' => $myActiveShift->opened_at?->format('Y-m-d H:i:s'),
@@ -219,6 +222,7 @@ class CashierShiftController extends Controller
         return Inertia::render('shifts/Show', [
             'shift' => [
                 'id' => $shift->id,
+                'uuid' => $shift->uuid,
                 'shift_number' => $shift->shift_number,
                 'status' => $shift->status,
                 'opened_at' => $shift->opened_at?->format('Y-m-d H:i:s'),
@@ -275,6 +279,7 @@ class CashierShiftController extends Controller
         return Inertia::render('shifts/ZReport', [
             'shift' => [
                 'id' => $shift->id,
+                'uuid' => $shift->uuid,
                 'shift_number' => $shift->shift_number,
                 'status' => $shift->status,
                 'opened_at' => $shift->opened_at?->format('Y-m-d H:i:s'),

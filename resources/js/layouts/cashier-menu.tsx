@@ -241,7 +241,7 @@ export default function CashierMenu() {
                                 document.body.style.removeProperty('pointer-events');
                                 setShowLogoutConfirm(false);
                                 if (activeShift) {
-                                    router.visit(`/cashier/shifts/${activeShift.id}`);
+                                    router.visit(`/cashier/shifts/${activeShift.uuid || activeShift.id}`);
                                 }
                             }}
                             className="w-full h-10 rounded-xl font-bold bg-primary text-primary-foreground hover:bg-primary/90 text-xs gap-1.5 cursor-pointer"

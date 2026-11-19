@@ -40,6 +40,7 @@ import { useState } from 'react';
 
 type ShiftRow = {
     id: number;
+    uuid?: string;
     shift_number: string;
     status: 'open' | 'closed';
     opened_at: string;
@@ -78,6 +79,7 @@ type Props = {
     is_admin: boolean;
     my_active_shift: {
         id: number;
+        uuid?: string;
         shift_number: string;
         starting_cash: number;
         opened_at: string;
@@ -193,7 +195,7 @@ export default function Index({ shifts, cashiers = [], filters = {}, is_admin, m
                                     {my_active_shift.metrics.expected_cash.toLocaleString()} MMK
                                 </span>
                             </div>
-                            <Link href={`/cashier/shifts/${my_active_shift.id}`}>
+                            <Link href={`/cashier/shifts/${my_active_shift.uuid || my_active_shift.id}`}>
                                 <Button size="sm" variant="outline" className="h-8 rounded-lg text-xs font-semibold">
                                     View Details
                                     <ArrowRight className="size-3.5 ml-1" />
@@ -304,12 +306,13 @@ export default function Index({ shifts, cashiers = [], filters = {}, is_admin, m
                                     </TableRow>
                                 ) : (
                                     shifts.data.map((shift) => {
+                                        const shiftKey = shift.uuid || shift.id;
                                         const showUrl = is_admin
-                                            ? `/shifts/${shift.id}`
-                                            : `/cashier/shifts/${shift.id}`;
+                                            ? `/shifts/${shiftKey}`
+                                            : `/cashier/shifts/${shiftKey}`;
                                         const zReportUrl = is_admin
-                                            ? `/shifts/${shift.id}/z-report`
-                                            : `/cashier/shifts/${shift.id}/z-report`;
+                                            ? `/shifts/${shiftKey}/z-report`
+                                            : `/cashier/shifts/${shiftKey}/z-report`;
 
                                         return (
                                             <TableRow key={shift.id} className="hover:bg-muted/10 transition-colors">

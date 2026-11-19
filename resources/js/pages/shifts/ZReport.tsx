@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react';
 type Props = {
     shift: {
         id: number;
+        uuid?: string;
         shift_number: string;
         status: 'open' | 'closed';
         opened_at: string;

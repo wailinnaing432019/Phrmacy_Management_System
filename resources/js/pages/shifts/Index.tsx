@@ -139,14 +139,16 @@ export default function Index({ shifts, cashiers = [], filters = {}, is_admin, m
                     </p>
                 </div>
 
-                <div className="flex items-center gap-2">
-                    <Link href="/cashier/pos">
-                        <Button className="rounded-xl font-bold bg-primary text-primary-foreground shadow-xs">
-                            <Receipt className="size-4 mr-1.5" />
-                            Open POS Terminal
-                        </Button>
-                    </Link>
-                </div>
+                {!is_admin && (
+                    <div className="flex items-center gap-2">
+                        <Link href="/cashier/pos">
+                            <Button className="rounded-xl font-bold bg-primary text-primary-foreground shadow-xs">
+                                <Receipt className="size-4 mr-1.5" />
+                                Open POS Terminal
+                            </Button>
+                        </Link>
+                    </div>
+                )}
             </div>
 
             {/* My Active Shift Banner (if exists) */}

@@ -3,6 +3,14 @@ import AppLogoIcon from '@/components/app-logo-icon';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
@@ -14,6 +22,7 @@ import { useInitials } from '@/hooks/use-initials';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
 import {
+    AlertTriangle,
     ChevronDown,
     Clock,
     LayoutDashboard,
@@ -22,6 +31,7 @@ import {
     RotateCcw,
     ShoppingCart,
 } from 'lucide-react';
+import { useState } from 'react';
 
 const cashierNavItems: NavItem[] = [
     { title: 'POS Terminal', href: '/cashier/pos', icon: Receipt },
@@ -35,6 +45,14 @@ export default function CashierMenu() {
     const { url, props } = usePage<SharedData>();
     const getInitials = useInitials();
     const user = props.auth?.user || { name: 'Cashier', email: 'cashier@pharmacy.com' };
+    const activeShift = (props as any).active_shift as {
+        id: number;
+        shift_number: string;
+        status: string;
+        opened_at: string;
+    } | null;
+
+    const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
     const currentPath = typeof url === 'string' ? url : window.location.pathname;
 
@@ -46,7 +64,11 @@ export default function CashierMenu() {
     };
 
     const handleLogout = () => {
-        router.post(route('logout'));
+        if (activeShift) {
+            setShowLogoutConfirm(true);
+        } else {
+            router.post(route('logout'));
+        }
     };
 
     return (
@@ -149,6 +171,83 @@ export default function CashierMenu() {
                     </DropdownMenu>
                 </div>
             </div>
+
+            {/* Shift Logout Confirmation Dialog */}
+            <Dialog open={showLogoutConfirm} onOpenChange={setShowLogoutConfirm}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <div className="flex items-center gap-2">
+                            <div className="p-2 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                                <AlertTriangle className="size-5" />
+                            </div>
+                            <div>
+                                <DialogTitle className="text-base font-bold">
+                                    Active Shift In Progress (အဆိုင်း မသိမ်းရသေးပါ)
+                                </DialogTitle>
+                                <DialogDescription className="text-xs">
+                                    You have an active shift currently running on this terminal.
+                                </DialogDescription>
+                            </div>
+                        </div>
+                    </DialogHeader>
+
+                    <div className="space-y-3 py-2 text-xs">
+                        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 space-y-1">
+                            <div className="flex items-center justify-between">
+                                <span className="font-semibold text-muted-foreground">Active Shift:</span>
+                                <span className="font-mono font-bold text-foreground">{activeShift?.shift_number}</span>
+                            </div>
+                            <div className="flex items-center justify-between">
+                                <span className="font-semibold text-muted-foreground">Opened At:</span>
+                                <span className="text-muted-foreground">{activeShift?.opened_at}</span>
+                            </div>
+                        </div>
+
+                        <p className="text-muted-foreground leading-relaxed">
+                            သတိပေးချက်: သင့်တွင် လက်ရှိ ဖွင့်ထားဆဲ အရောင်းအဆိုင်း ရှိနေပါသည်။ Logout မလုပ်မီ အဆိုင်းကို စာရင်းချုပ်ပြီး အပြီးသတ် သိမ်းဆည်းလိုပါသလား?
+                        </p>
+                    </div>
+
+                    <DialogFooter className="flex-col sm:flex-col gap-2 pt-2">
+                        <Button
+                            type="button"
+                            onClick={() => {
+                                setShowLogoutConfirm(false);
+                                if (activeShift) {
+                                    router.visit(`/cashier/shifts/${activeShift.id}`);
+                                }
+                            }}
+                            className="w-full h-10 rounded-xl font-bold bg-primary text-primary-foreground hover:bg-primary/90 text-xs gap-1.5 cursor-pointer"
+                        >
+                            <Clock className="size-3.5" />
+                            Close Shift First (အဆိုင်းအရင်သိမ်းမည်)
+                        </Button>
+
+                        <div className="grid grid-cols-2 gap-2 w-full">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setShowLogoutConfirm(false)}
+                                className="h-9 rounded-xl text-xs cursor-pointer"
+                            >
+                                Cancel (မထွက်တော့ပါ)
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="destructive"
+                                onClick={() => {
+                                    setShowLogoutConfirm(false);
+                                    router.post(route('logout'));
+                                }}
+                                className="h-9 rounded-xl font-bold text-xs cursor-pointer"
+                            >
+                                <LogOut className="size-3.5 mr-1" />
+                                Logout Anyway
+                            </Button>
+                        </div>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </header>
     );
 }

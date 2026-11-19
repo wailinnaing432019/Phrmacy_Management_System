@@ -47,6 +47,11 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
                 'customer' => auth('customer')->user(),
             ],
+            'active_shift' => fn () => $request->user() ? \App\Models\CashierShift::query()
+                ->where('user_id', $request->user()->id)
+                ->where('status', 'open')
+                ->select(['id', 'shift_number', 'status', 'opened_at', 'starting_cash'])
+                ->first() : null,
             'ziggy' => fn (): array => [
                 ...(new Ziggy)->toArray(),
                 'location' => $request->url(),

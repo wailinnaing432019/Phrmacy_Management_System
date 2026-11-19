@@ -49,7 +49,10 @@ class SequenceService
 
     public function invoiceNumber(): string
     {
-        return sprintf('INV-%d-%06d', now()->year, $this->next('invoice'));
+        $dateCode = now()->format('md');
+        $serial = $this->next('invoice_'.$dateCode);
+
+        return sprintf('INVC-%s-%s%02d', now()->format('Y'), $dateCode, $serial);
     }
 
     public function orderNumber(): string
@@ -59,11 +62,17 @@ class SequenceService
 
     public function returnNumber(): string
     {
-        return sprintf('RET-%d-%06d', now()->year, $this->next('return'));
+        $dateCode = now()->format('md');
+        $serial = $this->next('return_'.$dateCode);
+
+        return sprintf('RET-%s-%s%02d', now()->format('Y'), $dateCode, $serial);
     }
 
     public function shiftNumber(): string
     {
-        return sprintf('SH-%d-%05d', now()->year, $this->next('shift'));
+        $dateCode = now()->format('md');
+        $serial = $this->next('shift_'.$dateCode);
+
+        return sprintf('SH-%s-%s%02d', now()->format('Y'), $dateCode, $serial);
     }
 }

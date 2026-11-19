@@ -291,13 +291,15 @@ export default function Index({
                                                 {/* Barcode */}
                                                 <TableCell className="text-center">
                                                     {medicine.medicine_barcode ? (
-                                                        <div className="inline-flex flex-col items-center">
-                                                            <img
-                                                                src={`/barcode/${medicine.medicine_barcode}`}
-                                                                alt={medicine.medicine_barcode}
-                                                                className="h-8 max-w-[110px]"
-                                                            />
-                                                            <span className="text-[10px] font-mono font-medium text-muted-foreground">
+                                                        <div className="inline-flex flex-col items-center gap-1">
+                                                            <div className="inline-flex items-center justify-center rounded-lg bg-white px-2 py-1 shadow-2xs border border-border/40">
+                                                                <img
+                                                                    src={`/barcode/${medicine.medicine_barcode}`}
+                                                                    alt={medicine.medicine_barcode}
+                                                                    className="h-7 max-w-[105px] object-contain"
+                                                                />
+                                                            </div>
+                                                            <span className="text-[10px] font-mono font-semibold text-muted-foreground tracking-wider">
                                                                 {medicine.medicine_barcode}
                                                             </span>
                                                         </div>

@@ -491,12 +491,14 @@ export default function Edit({
                                 {/* Barcode display */}
                                 {medicine.medicine_barcode ? (
                                     <div className="flex flex-col items-center justify-center rounded-xl border border-border/70 p-3 bg-muted/20 text-center">
-                                        <img
-                                            src={`/barcode/${medicine.medicine_barcode}`}
-                                            alt={medicine.medicine_barcode}
-                                            className="h-10 max-w-full"
-                                        />
-                                        <span className="mt-1 text-xs font-mono font-bold text-foreground">
+                                        <div className="rounded-lg bg-white px-3 py-1.5 shadow-2xs border border-border/40 inline-flex items-center justify-center">
+                                            <img
+                                                src={`/barcode/${medicine.medicine_barcode}`}
+                                                alt={medicine.medicine_barcode}
+                                                className="h-9 max-w-full object-contain"
+                                            />
+                                        </div>
+                                        <span className="mt-2 text-xs font-mono font-bold text-foreground tracking-wider">
                                             {medicine.medicine_barcode}
                                         </span>
                                     </div>

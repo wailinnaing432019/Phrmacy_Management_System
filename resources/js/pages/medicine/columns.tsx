@@ -58,14 +58,15 @@ export const columns = () => {
                 return (
                     <div className="text-center">
                         {code ? (
-                            <img
-                                src={`/barcode/${code}`}
-                                alt={`Barcode for ${medicine.name}`}
-                                className="h-10 mx-auto"
-                                style={{ maxWidth: "120px" }}
-                            />
+                            <div className="inline-flex items-center justify-center rounded-lg bg-white px-2 py-1 shadow-2xs border border-border/40 mb-1">
+                                <img
+                                    src={`/barcode/${code}`}
+                                    alt={`Barcode for ${medicine.name}`}
+                                    className="h-8 max-w-[110px] object-contain"
+                                />
+                            </div>
                         ) : (
-                            <span className="text-gray-400 italic">No barcode</span>
+                            <span className="text-muted-foreground italic text-xs">No barcode</span>
                         )}
 
                         <TooltipProvider>

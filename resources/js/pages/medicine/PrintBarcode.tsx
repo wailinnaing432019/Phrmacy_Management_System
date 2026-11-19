@@ -25,19 +25,25 @@ export default function PrintBarcode({ medicineId, onClose }: { medicineId: numb
     return (
         <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-                <Label htmlFor="qty">Purchased Qty</Label>
+                <Label htmlFor="qty" className="text-xs font-semibold">Quantity to Print</Label>
                 <Input
                     id="qty"
                     type="number"
-                    min={3}
+                    min={1}
                     value={data.qty}
                     onChange={(e) => setData('qty', e.target.value)}
-                    placeholder=" Enter the Amount you want to print barcode"
+                    placeholder="Enter quantity of barcode stickers (e.g. 5, 10, 20)"
+                    className="mt-1.5 h-9 rounded-xl text-xs"
                 />
                 <InputError message={errors.qty} />
+                <p className="text-[11px] text-muted-foreground mt-1">
+                    Prints 5 barcode stickers per row across full A4 sheet width.
+                </p>
             </div>
 
-            <Button type="submit" disabled={processing}>Print Barcode</Button>
+            <Button type="submit" disabled={processing} className="w-full rounded-xl text-xs font-bold cursor-pointer">
+                Print Barcode Stickers
+            </Button>
         </form>
     );
 }

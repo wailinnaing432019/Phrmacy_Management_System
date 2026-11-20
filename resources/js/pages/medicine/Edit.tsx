@@ -28,8 +28,10 @@ import {
     Save,
     Trash2,
     UploadCloud,
+    Barcode,
+    X,
 } from 'lucide-react';
-import { FormEventHandler, useState } from 'react';
+import { FormEventHandler, useRef, useState } from 'react';
 
 type Category = {
     id: number;
@@ -112,6 +114,55 @@ export default function Edit({
             setPreviewUrl(URL.createObjectURL(file));
         } else {
             setPreviewUrl(null);
+        }
+    };
+
+    const barcodeInputRef = useRef<HTMLInputElement>(null);
+    const isAfterScanRef = useRef<boolean>(false);
+    const lastBarcodeKeyTimeRef = useRef<number>(0);
+    const fastScanCharCountRef = useRef<number>(0);
+    const firstCharOfBurstRef = useRef<string>('');
+
+    const handleBarcodeKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        const now = Date.now();
+        const timeDelta = now - lastBarcodeKeyTimeRef.current;
+        lastBarcodeKeyTimeRef.current = now;
+
+        // Barcode scanner completed scan (Enter key)
+        if (e.key === 'Enter') {
+            e.preventDefault(); // Stop accidental form submission
+            isAfterScanRef.current = true;
+            fastScanCharCountRef.current = 0;
+            firstCharOfBurstRef.current = '';
+            e.currentTarget.select();
+            return;
+        }
+
+        // Single character input
+        if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+            // Track rapid scanner character burst (< 45ms gap between keystrokes)
+            if (timeDelta < 45) {
+                fastScanCharCountRef.current += 1;
+                // On the 2nd character arriving in < 45ms after a pause, a scanner burst has started!
+                // If the field previously had old text before this burst, wipe it and keep only the new scan!
+                if (fastScanCharCountRef.current === 2 && firstCharOfBurstRef.current) {
+                    e.preventDefault();
+                    setData('medicine_barcode', firstCharOfBurstRef.current + e.key);
+                    return;
+                }
+            } else {
+                fastScanCharCountRef.current = 1;
+                firstCharOfBurstRef.current = e.key;
+            }
+
+            // If a previous scan finished (Enter was pressed) or text was flagged for replacement
+            if (isAfterScanRef.current) {
+                isAfterScanRef.current = false;
+                e.preventDefault();
+                setData('medicine_barcode', e.key);
+                firstCharOfBurstRef.current = e.key;
+                return;
+            }
         }
     };
 
@@ -512,13 +563,40 @@ export default function Edit({
                                     <Label htmlFor="medicine_barcode" className="text-xs font-semibold">
                                         Barcode / UPC
                                     </Label>
-                                    <Input
-                                        id="medicine_barcode"
-                                        value={data.medicine_barcode}
-                                        onChange={(e) => setData('medicine_barcode', e.target.value)}
-                                        className="font-mono text-xs rounded-xl"
-                                        placeholder="Scan or enter barcode"
-                                    />
+                                    <div className="relative">
+                                        <Barcode className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                                        <Input
+                                            ref={barcodeInputRef}
+                                            id="medicine_barcode"
+                                            value={data.medicine_barcode}
+                                            onChange={(e) => setData('medicine_barcode', e.target.value)}
+                                            onKeyDown={handleBarcodeKeyDown}
+                                            onFocus={(e) => {
+                                                e.target.select();
+                                                isAfterScanRef.current = true;
+                                            }}
+                                            onClick={(e) => {
+                                                (e.target as HTMLInputElement).select();
+                                                isAfterScanRef.current = true;
+                                            }}
+                                            className="font-mono text-xs rounded-xl pl-9 pr-9"
+                                            placeholder="Scan or enter barcode"
+                                        />
+                                        {data.medicine_barcode && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setData('medicine_barcode', '');
+                                                    isAfterScanRef.current = false;
+                                                    barcodeInputRef.current?.focus();
+                                                }}
+                                                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground rounded-md hover:bg-muted transition-colors cursor-pointer"
+                                                title="Clear barcode"
+                                            >
+                                                <X className="size-3.5" />
+                                            </button>
+                                        )}
+                                    </div>
                                     <InputError message={errors.medicine_barcode} />
                                 </div>
 

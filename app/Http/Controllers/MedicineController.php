@@ -123,7 +123,9 @@ class MedicineController extends Controller
                 ->with('success', 'Medicine Created Successfully!')
                 ->with('print_barcode', [
                     'id' => $medicine->id,
+                    'name' => $medicine->name,
                     'qty' => $validated['qty'],
+                    'barcode' => $medicine->medicine_barcode,
                 ]);
         } catch (\Exception $e) {
             return to_route('medicines.index')->with('error', 'Something Went Wrong!'.$e);

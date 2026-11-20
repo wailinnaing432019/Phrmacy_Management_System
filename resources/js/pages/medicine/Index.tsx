@@ -16,11 +16,14 @@ import { Button } from '@/components/ui/button';
 import {
     Dialog,
     DialogContent,
+    DialogDescription,
+    DialogFooter,
     DialogHeader,
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
     Select,
     SelectContent,
@@ -44,6 +47,7 @@ import {
 } from '@/components/ui/tooltip';
 import {
     AlertTriangle,
+    Barcode,
     Eye,
     Pencil,
     Pill,
@@ -96,6 +100,13 @@ export default function Index({
 }) {
     const [activeDialogId, setActiveDialogId] = useState<number | null>(null);
     const [barcodeDialogId, setBarcodeDialogId] = useState<number | null>(null);
+    const [creationPrintPrompt, setCreationPrintPrompt] = useState<{
+        id: number;
+        name?: string;
+        qty?: number | string;
+        barcode?: string;
+    } | null>(null);
+    const [creationPrintQty, setCreationPrintQty] = useState<string>('');
 
     const destroyHandle = (id: number) => router.delete(route('medicines.destroy', id));
 
@@ -120,9 +131,14 @@ export default function Index({
 
     useEffect(() => {
         if (props.flash?.print_barcode) {
-            const { id, qty } = props.flash.print_barcode;
-            const url = route('medicines.printBarcodes', id) + `?qty=${qty}`;
-            window.open(url, '_blank');
+            const { id, name, qty, barcode } = props.flash.print_barcode;
+            setCreationPrintPrompt({
+                id,
+                name: name || '',
+                qty: qty || 1,
+                barcode: barcode || '',
+            });
+            setCreationPrintQty(String(qty || 1));
         }
     }, [props.flash]);
 
@@ -534,6 +550,95 @@ export default function Index({
                         </div>
                     )}
                 </div>
+
+                {/* Post-Creation Print Barcode Dialog */}
+                <Dialog
+                    open={!!creationPrintPrompt}
+                    onOpenChange={(open) => {
+                        if (!open) setCreationPrintPrompt(null);
+                    }}
+                >
+                    <DialogContent className="rounded-2xl sm:max-w-md">
+                        <DialogHeader>
+                            <div className="flex items-center gap-3">
+                                <div className="p-2.5 rounded-xl bg-primary/10 text-primary shrink-0">
+                                    <Printer className="size-5" />
+                                </div>
+                                <div className="space-y-0.5">
+                                    <DialogTitle className="text-base font-bold">Print Barcode Stickers?</DialogTitle>
+                                    <DialogDescription className="text-xs text-muted-foreground">
+                                        Medicine created successfully. Would you like to print barcode stickers now?
+                                    </DialogDescription>
+                                </div>
+                            </div>
+                        </DialogHeader>
+
+                        <div className="space-y-4 py-2">
+                            {creationPrintPrompt?.name && (
+                                <div className="rounded-xl border border-border/70 p-3 bg-muted/30 flex items-center justify-between">
+                                    <div className="space-y-0.5">
+                                        <div className="text-xs font-bold text-foreground">
+                                            {creationPrintPrompt.name}
+                                        </div>
+                                        {creationPrintPrompt.barcode && (
+                                            <div className="text-[11px] font-mono text-muted-foreground flex items-center gap-1.5">
+                                                <Barcode className="size-3.5" />
+                                                {creationPrintPrompt.barcode}
+                                            </div>
+                                        )}
+                                    </div>
+                                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-primary/15 text-primary">
+                                        Newly Created
+                                    </span>
+                                </div>
+                            )}
+
+                            <div className="space-y-1.5">
+                                <Label htmlFor="creation_print_qty" className="text-xs font-semibold">
+                                    Quantity to Print
+                                </Label>
+                                <Input
+                                    id="creation_print_qty"
+                                    type="number"
+                                    min={1}
+                                    value={creationPrintQty}
+                                    onChange={(e) => setCreationPrintQty(e.target.value)}
+                                    placeholder="Enter sticker quantity"
+                                    className="h-9 rounded-xl text-xs font-mono"
+                                />
+                                <p className="text-[11px] text-muted-foreground">
+                                    Prints 5 barcode stickers per row across full A4 sheet width.
+                                </p>
+                            </div>
+                        </div>
+
+                        <DialogFooter className="flex flex-row items-center justify-end gap-2 pt-2 border-t border-border/60">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setCreationPrintPrompt(null)}
+                                className="rounded-xl text-xs cursor-pointer"
+                            >
+                                Don't Print
+                            </Button>
+                            <Button
+                                type="button"
+                                disabled={!creationPrintQty || Number(creationPrintQty) < 1}
+                                onClick={() => {
+                                    if (creationPrintPrompt && Number(creationPrintQty) >= 1) {
+                                        const url = route('medicines.printBarcodes', creationPrintPrompt.id) + `?qty=${creationPrintQty}`;
+                                        window.open(url, '_blank');
+                                        setCreationPrintPrompt(null);
+                                    }
+                                }}
+                                className="rounded-xl text-xs font-bold gap-1.5 cursor-pointer"
+                            >
+                                <Printer className="size-3.5" />
+                                Print Stickers
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
             </div>
         </AppLayout>
     );

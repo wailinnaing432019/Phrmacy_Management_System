@@ -149,20 +149,27 @@ const Dashboard: React.FC<DashboardProps> = ({
                                                 {item.name}
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap text-sm font-bold font-mono text-foreground">
-                                                {item.stock}
+                                                {item.current_stock ?? item.stock} units
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold">
-                                                <span
-                                                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                                                        item.status === 'Expired'
-                                                            ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30'
-                                                            : item.status === 'Near Expiry'
-                                                            ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30'
-                                                            : 'bg-orange-500/15 text-orange-600 dark:text-orange-400 border border-orange-500/30'
-                                                    }`}
-                                                >
-                                                    {item.status}
-                                                </span>
+                                                <div className="space-y-1">
+                                                    <span
+                                                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                                                            item.status === 'Expired' || item.status === 'Out of Stock'
+                                                                ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30'
+                                                                : item.status === 'Near Expiry'
+                                                                ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30'
+                                                                : 'bg-orange-500/15 text-orange-600 dark:text-orange-400 border border-orange-500/30'
+                                                        }`}
+                                                    >
+                                                        {item.status}
+                                                    </span>
+                                                    {item.detail && (
+                                                        <div className="text-[11px] text-muted-foreground font-mono">
+                                                            {item.detail}
+                                                        </div>
+                                                    )}
+                                                </div>
                                             </td>
                                         </tr>
                                     ))}

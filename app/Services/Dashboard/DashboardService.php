@@ -233,21 +233,24 @@ class DashboardService
         // 7. Inventory Health Overview & Alerts
         $expiredCount = (int) PurchasedItem::query()
             ->whereDate('exp_date', '<', today())
-            ->whereRaw('qty > sold_qty')
+            ->whereColumn('qty', '>', 'sold_qty')
             ->count();
 
         $nearExpiryCount = (int) PurchasedItem::query()
             ->whereBetween('exp_date', [today(), today()->addDays(30)])
-            ->whereRaw('qty > sold_qty')
+            ->whereColumn('qty', '>', 'sold_qty')
             ->count();
 
-        $lowStockCount = (int) Medicine::query()
-            ->whereColumn('qty', '<=', 'stock_limit')
-            ->where('qty', '>', 0)
+        $medicinesWithSellable = Medicine::query()
+            ->withSellableQty()
+            ->get();
+
+        $lowStockCount = $medicinesWithSellable
+            ->filter(fn ($m) => ($m->sellable_qty ?? 0) > 0 && ($m->sellable_qty ?? 0) <= $m->stock_limit)
             ->count();
 
-        $outOfStockCount = (int) Medicine::query()
-            ->where('qty', '<=', 0)
+        $outOfStockCount = $medicinesWithSellable
+            ->filter(fn ($m) => ($m->sellable_qty ?? 0) <= 0)
             ->count();
 
         $inventoryHealth = [

@@ -256,6 +256,13 @@ export default function Dashboard({
                         Low Stock
                     </span>
                 );
+            case 'Out of Stock':
+                return (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-300 bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/60 dark:text-rose-300">
+                        <AlertOctagon className="size-3.5" />
+                        Out of Stock
+                    </span>
+                );
             default:
                 return (
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
@@ -954,10 +961,10 @@ export default function Dashboard({
                                             Medicine
                                         </th>
                                         <th scope="col" className="px-5 py-3.5 text-left">
-                                            Current Stock
+                                            Current Sellable Stock
                                         </th>
                                         <th scope="col" className="px-5 py-3.5 text-left">
-                                            Alert Status
+                                            Alert Status &amp; Reason
                                         </th>
                                         <th scope="col" className="px-5 py-3.5 text-right">
                                             Action
@@ -980,12 +987,23 @@ export default function Dashboard({
                                                 </Link>
                                             </td>
                                             <td className="px-5 py-3.5">
-                                                <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-xs font-bold text-foreground">
-                                                    {item.stock} units
+                                                <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-mono font-bold ${
+                                                    (item.current_stock ?? item.stock) > 0
+                                                        ? 'bg-muted text-foreground'
+                                                        : 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400'
+                                                }`}>
+                                                    {item.current_stock ?? item.stock} units
                                                 </span>
                                             </td>
                                             <td className="px-5 py-3.5">
-                                                {renderAlertBadge(item.status)}
+                                                <div className="space-y-1">
+                                                    <div>{renderAlertBadge(item.status)}</div>
+                                                    {item.detail && (
+                                                        <div className="text-[11px] text-muted-foreground font-mono">
+                                                            {item.detail}
+                                                        </div>
+                                                    )}
+                                                </div>
                                             </td>
                                             <td className="px-5 py-3.5 text-right">
                                                 <Link

@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Dashboard;
 
+use App\Models\Medicine;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\PurchasedItem;
@@ -146,44 +147,93 @@ class DashboardRepository implements DashboardRepositoryInterface
 
     public function medicineAlerts(): Collection
     {
-        $lowStock = PurchasedItem::query()
-            ->select('medicine_id', DB::raw('SUM(qty - sold_qty) as stock'))
-            ->with('medicine')
-            ->groupBy('medicine_id')
-            ->havingRaw('SUM(qty - sold_qty) < ?', [10])
-            ->get()
-            ->map(fn (PurchasedItem $item) => [
-                'medicine_id' => $item->medicine_id,
-                'name' => $item->medicine->name,
-                'stock' => $item->stock,
-                'status' => 'Low Stock',
-            ]);
+        $alerts = collect();
 
-        $expired = PurchasedItem::query()
+        // 1. Expired Batches with remaining unsold quantity
+        $expiredBatches = PurchasedItem::query()
             ->with('medicine')
-            ->whereDate('exp_date', '<', now())
-            ->get()
-            ->map(fn (PurchasedItem $item) => [
-                'medicine_id' => $item->medicine_id,
-                'name' => $item->medicine->name,
-                'stock' => $item->qty - $item->sold_qty,
+            ->whereDate('exp_date', '<', today())
+            ->whereColumn('qty', '>', 'sold_qty')
+            ->orderBy('exp_date')
+            ->get();
+
+        foreach ($expiredBatches as $batch) {
+            if (! $batch->medicine) {
+                continue;
+            }
+            $sellable = $batch->medicine->sellableQty();
+            $expiredUnits = $batch->qty - $batch->sold_qty;
+            $expDateStr = $batch->exp_date?->format('d-m-Y') ?? 'unknown';
+
+            $alerts->push([
+                'medicine_id' => $batch->medicine_id,
+                'name' => $batch->medicine->name,
+                'stock' => $sellable,
+                'current_stock' => $sellable,
+                'batch_stock' => $expiredUnits,
                 'status' => 'Expired',
+                'detail' => "{$expiredUnits} units expired on {$expDateStr}",
             ]);
+        }
 
-        $nearExpiry = PurchasedItem::query()
+        // 2. Near-Expiry Batches (expiring in next 30 days) with remaining unsold quantity
+        $nearExpiryBatches = PurchasedItem::query()
             ->with('medicine')
-            ->whereBetween('exp_date', [now(), now()->addDays(30)])
-            ->get()
-            ->map(fn (PurchasedItem $item) => [
-                'medicine_id' => $item->medicine_id,
-                'name' => $item->medicine->name,
-                'stock' => $item->qty - $item->sold_qty,
-                'status' => 'Near Expiry',
-            ]);
+            ->whereBetween('exp_date', [today(), today()->addDays(30)])
+            ->whereColumn('qty', '>', 'sold_qty')
+            ->orderBy('exp_date')
+            ->get();
 
-        return collect($lowStock)
-            ->merge($expired)
-            ->merge($nearExpiry)
-            ->values();
+        foreach ($nearExpiryBatches as $batch) {
+            if (! $batch->medicine) {
+                continue;
+            }
+            $sellable = $batch->medicine->sellableQty();
+            $nearUnits = $batch->qty - $batch->sold_qty;
+            $expDateStr = $batch->exp_date?->format('d-m-Y') ?? 'unknown';
+
+            $alerts->push([
+                'medicine_id' => $batch->medicine_id,
+                'name' => $batch->medicine->name,
+                'stock' => $sellable,
+                'current_stock' => $sellable,
+                'batch_stock' => $nearUnits,
+                'status' => 'Near Expiry',
+                'detail' => "{$nearUnits} units expire on {$expDateStr}",
+            ]);
+        }
+
+        // 3. Low Stock & Out of Stock Medicines
+        $medicines = Medicine::query()
+            ->withSellableQty()
+            ->get();
+
+        foreach ($medicines as $med) {
+            $sellable = (int) ($med->sellable_qty ?? $med->sellableQty());
+
+            if ($sellable <= 0) {
+                $alerts->push([
+                    'medicine_id' => $med->id,
+                    'name' => $med->name,
+                    'stock' => 0,
+                    'current_stock' => 0,
+                    'batch_stock' => 0,
+                    'status' => 'Out of Stock',
+                    'detail' => '0 sellable units remaining',
+                ]);
+            } elseif ($sellable <= $med->stock_limit) {
+                $alerts->push([
+                    'medicine_id' => $med->id,
+                    'name' => $med->name,
+                    'stock' => $sellable,
+                    'current_stock' => $sellable,
+                    'batch_stock' => $sellable,
+                    'status' => 'Low Stock',
+                    'detail' => "{$sellable} units left (threshold: {$med->stock_limit})",
+                ]);
+            }
+        }
+
+        return $alerts->values();
     }
 }

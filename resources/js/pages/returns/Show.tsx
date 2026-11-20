@@ -59,18 +59,18 @@ export default function Show({ saleReturn }: { saleReturn: SaleReturn }) {
             <div className="mx-auto w-full max-w-4xl space-y-6 p-4 py-8">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <h1 className="text-2xl font-bold text-gray-900">
-                            Credit note
+                        <h1 className="text-2xl font-bold text-foreground">
+                            Credit Note / Return Receipt
                         </h1>
-                        <p className="text-sm text-gray-500">
+                        <p className="text-xs text-muted-foreground mt-0.5">
                             {saleReturn.return_no} · {saleReturn.created_at}
                         </p>
                     </div>
 
                     <div className="flex flex-wrap gap-2">
-                        <Button variant="outline" asChild>
+                        <Button variant="outline" asChild className="rounded-xl text-xs cursor-pointer">
                             <Link href={saleUrl}>
-                                <ArrowLeft className="mr-2 h-4 w-4" />
+                                <ArrowLeft className="mr-2 h-3.5 w-3.5" />
                                 Back to sale
                             </Link>
                         </Button>
@@ -81,8 +81,9 @@ export default function Show({ saleReturn }: { saleReturn: SaleReturn }) {
                                     '_blank',
                                 )
                             }
+                            className="rounded-xl text-xs font-bold gap-1.5 cursor-pointer"
                         >
-                            <Printer className="mr-2 h-4 w-4" />
+                            <Printer className="h-3.5 w-3.5" />
                             Print credit note
                         </Button>
                     </div>
@@ -185,10 +186,10 @@ export default function Show({ saleReturn }: { saleReturn: SaleReturn }) {
                             </span>
                         </div>
                         <div className="flex w-full max-w-xs justify-between">
-                            <span className="text-gray-500">
+                            <span className="text-muted-foreground">
                                 Total refunded on this sale
                             </span>
-                            <span>
+                            <span className="font-mono text-muted-foreground">
                                 {formatMoney(saleReturn.sale.refunded_total)}
                             </span>
                         </div>

@@ -5,7 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { AlertTriangle, ArrowLeft, RotateCcw } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, RotateCcw, ShieldCheck } from 'lucide-react';
 import { route } from 'ziggy-js';
 
 interface SaleItem {
@@ -87,7 +87,7 @@ export default function Create({ sale }: { sale: Sale }) {
         return sum + quantity * item.unit_price;
     }, 0);
 
-    const remainingRefundable = Math.max(sale.total - sale.refunded_total, 0);
+    const remainingRefundable = Math.max(sale.total - (sale.refunded_total || 0), 0);
     const fullyReturned = sale.items.every((item) => item.returnable_qty === 0);
     const firstError = Object.values(errors)[0] as string | undefined;
 
@@ -99,79 +99,83 @@ export default function Create({ sale }: { sale: Sale }) {
     return (
         <AppLayout
             breadcrumbs={[
-                { title: 'Sales', href: '/sales' },
-                { title: 'Return items' },
+                { title: 'Returns', href: '/returns' },
+                { title: `Return Invoice #${sale.invoice_no}` },
             ]}
         >
             <Head title={`Return items - ${sale.invoice_no}`} />
 
-            <div className="mx-auto w-full max-w-6xl space-y-6 p-4 py-8">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div>
-                        <h1 className="text-2xl font-bold text-gray-900">
-                            Return items
-                        </h1>
-                        <p className="text-sm text-gray-500">
-                            Invoice{' '}
-                            <span className="font-semibold text-gray-700">
-                                {sale.invoice_no}
-                            </span>{' '}
-                            · Sold by {sale.sale_by} · {sale.created_at}
-                        </p>
+            <div className="mx-auto w-full max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8">
+                {/* Header */}
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border/60 pb-4">
+                    <div className="flex items-center gap-3">
+                        <div className="flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary border border-primary/20 shrink-0">
+                            <RotateCcw className="size-5" />
+                        </div>
+                        <div>
+                            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                                Return Items &amp; Refund
+                            </h1>
+                            <p className="text-xs text-muted-foreground mt-0.5">
+                                Invoice <span className="font-mono font-semibold text-foreground">{sale.invoice_no}</span> · Sold by <span className="text-foreground font-medium">{sale.sale_by}</span> · {sale.created_at}
+                            </p>
+                        </div>
                     </div>
 
-                    <Button variant="outline" asChild>
+                    <Button variant="outline" asChild className="rounded-xl text-xs cursor-pointer self-start sm:self-auto">
                         <Link href={route('returns.index')}>
-                            <ArrowLeft className="mr-2 h-4 w-4" />
-                            All returns
+                            <ArrowLeft className="mr-1.5 h-3.5 w-3.5" />
+                            All Returns
                         </Link>
                     </Button>
                 </div>
 
+                {/* Metrics */}
                 <div className="grid gap-4 sm:grid-cols-3">
-                    <div className="rounded-lg border bg-white p-4">
-                        <p className="text-xs uppercase tracking-wide text-gray-500">
-                            Original total
+                    <div className="rounded-2xl border border-border/80 bg-card p-4 shadow-xs">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                            Original Total
                         </p>
-                        <p className="mt-1 text-lg font-semibold">
+                        <p className="mt-1 text-lg font-bold font-mono text-foreground">
                             {formatMoney(sale.total)}
                         </p>
                     </div>
-                    <div className="rounded-lg border bg-white p-4">
-                        <p className="text-xs uppercase tracking-wide text-gray-500">
-                            Already refunded
+                    <div className="rounded-2xl border border-border/80 bg-card p-4 shadow-xs">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                            Already Refunded
                         </p>
-                        <p className="mt-1 text-lg font-semibold">
-                            {formatMoney(sale.refunded_total)}
+                        <p className="mt-1 text-lg font-bold font-mono text-amber-600 dark:text-amber-400">
+                            {formatMoney(sale.refunded_total || 0)}
                         </p>
                     </div>
-                    <div className="rounded-lg border bg-white p-4">
-                        <p className="text-xs uppercase tracking-wide text-gray-500">
-                            Still refundable
+                    <div className="rounded-2xl border border-border/80 bg-card p-4 shadow-xs">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                            Still Refundable
                         </p>
-                        <p className="mt-1 text-lg font-semibold">
+                        <p className="mt-1 text-lg font-bold font-mono text-emerald-600 dark:text-emerald-400">
                             {formatMoney(remainingRefundable)}
                         </p>
                     </div>
                 </div>
 
                 {firstError && (
-                    <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <div className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3.5 text-xs text-destructive">
+                        <AlertTriangle className="size-4 shrink-0 mt-0.5" />
                         <span>{firstError}</span>
                     </div>
                 )}
 
                 {fullyReturned && (
-                    <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-                        Every line on this invoice has already been returned.
+                    <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-700 dark:text-amber-400">
+                        Every item line on this invoice has already been fully refunded.
                     </div>
                 )}
 
                 <form onSubmit={submit} className="space-y-6">
-                    <div className="overflow-hidden rounded-lg border bg-white">
-                        <div className="flex items-center justify-between border-b px-4 py-3">
-                            <h2 className="font-semibold">Invoice items</h2>
+                    {/* Items Table */}
+                    <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs">
+                        <div className="flex items-center justify-between border-b border-border/60 bg-muted/30 px-5 py-3">
+                            <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">Invoice Items to Return</h2>
                             <Button
                                 type="button"
                                 variant="outline"
@@ -186,75 +190,66 @@ export default function Create({ sale }: { sale: Sale }) {
                                         })),
                                     )
                                 }
+                                className="h-7 text-xs rounded-lg cursor-pointer"
                             >
-                                Return all
+                                Return All Available
                             </Button>
                         </div>
 
                         <div className="overflow-x-auto">
                             <table className="w-full text-left text-sm">
-                                <thead className="bg-gray-50 text-xs uppercase text-gray-600">
+                                <thead className="bg-muted/50 text-[11px] font-bold uppercase tracking-wider text-muted-foreground border-b border-border/60">
                                     <tr>
                                         <th className="px-4 py-3">Medicine</th>
-                                        <th className="px-4 py-3 text-right">
-                                            Sold
-                                        </th>
-                                        <th className="px-4 py-3 text-right">
-                                            Returned
-                                        </th>
-                                        <th className="px-4 py-3 text-right">
-                                            Returnable
-                                        </th>
-                                        <th className="px-4 py-3">Return qty</th>
-                                        <th className="px-4 py-3">Restock</th>
-                                        <th className="px-4 py-3 text-right">
-                                            Refund
-                                        </th>
+                                        <th className="px-4 py-3 text-right">Sold</th>
+                                        <th className="px-4 py-3 text-right">Returned</th>
+                                        <th className="px-4 py-3 text-right">Returnable</th>
+                                        <th className="px-4 py-3 text-center">Return Qty</th>
+                                        <th className="px-4 py-3 text-center">Restock</th>
+                                        <th className="px-4 py-3 text-right">Line Refund</th>
                                     </tr>
                                 </thead>
-                                <tbody>
+                                <tbody className="divide-y divide-border/60">
                                     {sale.items.map((item, index) => {
                                         const line = data.items[index];
-                                        const disabled =
-                                            item.returnable_qty === 0;
+                                        const disabled = item.returnable_qty === 0;
 
                                         return (
                                             <tr
                                                 key={item.id}
-                                                className="border-t"
+                                                className="hover:bg-muted/30 transition-colors"
                                             >
-                                                <td className="px-4 py-3 font-medium text-gray-900">
+                                                <td className="px-4 py-3 font-semibold text-xs text-foreground">
                                                     {item.medicine_name}
                                                 </td>
-                                                <td className="px-4 py-3 text-right">
+                                                <td className="px-4 py-3 text-right font-mono text-xs text-foreground">
                                                     {item.quantity}
                                                 </td>
-                                                <td className="px-4 py-3 text-right">
-                                                    {item.returned_qty}
+                                                <td className="px-4 py-3 text-right font-mono text-xs text-amber-600 dark:text-amber-400">
+                                                    {item.returned_qty || 0}
                                                 </td>
-                                                <td className="px-4 py-3 text-right">
+                                                <td className="px-4 py-3 text-right font-mono text-xs font-bold text-foreground">
                                                     {item.returnable_qty}
                                                 </td>
-                                                <td className="px-4 py-3">
+                                                <td className="px-4 py-3 text-center">
                                                     <Input
                                                         type="number"
                                                         min={0}
                                                         max={item.returnable_qty}
-                                                        value={line.quantity}
+                                                        value={line.quantity || ''}
                                                         disabled={disabled}
                                                         onChange={(event) =>
                                                             setQuantity(
                                                                 index,
-                                                                event.target
-                                                                    .value,
+                                                                event.target.value,
                                                                 item.returnable_qty,
                                                             )
                                                         }
-                                                        className="w-24"
+                                                        className="w-20 mx-auto h-8 text-center font-mono text-xs rounded-lg"
                                                     />
                                                 </td>
-                                                <td className="px-4 py-3">
-                                                    <div className="flex items-center gap-2">
+                                                <td className="px-4 py-3 text-center">
+                                                    <div className="flex items-center justify-center gap-1.5">
                                                         <Checkbox
                                                             checked={
                                                                 line.restock &&
@@ -264,31 +259,22 @@ export default function Create({ sale }: { sale: Sale }) {
                                                                 disabled ||
                                                                 !item.can_restock
                                                             }
-                                                            onCheckedChange={(
-                                                                checked,
-                                                            ) =>
-                                                                updateLine(
-                                                                    index,
-                                                                    {
-                                                                        restock:
-                                                                            Boolean(
-                                                                                checked,
-                                                                            ),
-                                                                    },
-                                                                )
+                                                            onCheckedChange={(checked) =>
+                                                                updateLine(index, {
+                                                                    restock: Boolean(checked),
+                                                                })
                                                             }
                                                         />
                                                         {!item.can_restock && (
-                                                            <span className="text-xs text-gray-500">
+                                                            <span className="text-[10px] text-muted-foreground italic">
                                                                 No batch
                                                             </span>
                                                         )}
                                                     </div>
                                                 </td>
-                                                <td className="px-4 py-3 text-right">
+                                                <td className="px-4 py-3 text-right font-mono text-xs font-bold text-foreground">
                                                     {formatMoney(
-                                                        line.quantity *
-                                                            item.unit_price,
+                                                        line.quantity * item.unit_price,
                                                     )}
                                                 </td>
                                             </tr>
@@ -299,11 +285,17 @@ export default function Create({ sale }: { sale: Sale }) {
                         </div>
                     </div>
 
+                    {/* Bottom Details Grid */}
                     <div className="grid gap-6 lg:grid-cols-2">
-                        <div className="space-y-4 rounded-lg border bg-white p-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="refund_method">
-                                    Refund method
+                        {/* Refund Details */}
+                        <div className="space-y-4 rounded-2xl border border-border/80 bg-card p-5 shadow-xs">
+                            <h2 className="text-sm font-bold text-foreground border-b border-border/60 pb-2">
+                                Return Authorization
+                            </h2>
+
+                            <div className="space-y-1.5">
+                                <Label htmlFor="refund_method" className="text-xs font-semibold">
+                                    Refund Method
                                 </Label>
                                 <select
                                     id="refund_method"
@@ -311,74 +303,81 @@ export default function Create({ sale }: { sale: Sale }) {
                                     onChange={(event) =>
                                         setData(
                                             'refund_method',
-                                            event.target
-                                                .value as RefundMethod,
+                                            event.target.value as RefundMethod,
                                         )
                                     }
-                                    className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                    className="flex h-9 w-full rounded-xl border border-border bg-background px-3 py-1 text-xs shadow-2xs text-foreground focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary outline-none"
                                 >
-                                    <option value="cash">Cash</option>
-                                    <option value="card">Card</option>
-                                    <option value="transfer">Bank transfer</option>
-                                    <option value="other">Other</option>
+                                    <option value="cash" className="bg-popover text-popover-foreground">Cash Refund</option>
+                                    <option value="card" className="bg-popover text-popover-foreground">Card Reverse</option>
+                                    <option value="transfer" className="bg-popover text-popover-foreground">Bank Transfer / KPay</option>
+                                    <option value="other" className="bg-popover text-popover-foreground">Other</option>
                                 </select>
                             </div>
 
-                            <div className="space-y-2">
-                                <Label htmlFor="reason">Reason</Label>
+                            <div className="space-y-1.5">
+                                <Label htmlFor="reason" className="text-xs font-semibold">
+                                    Reason for Return
+                                </Label>
                                 <Input
                                     id="reason"
                                     value={data.reason}
                                     onChange={(event) =>
                                         setData('reason', event.target.value)
                                     }
-                                    placeholder="e.g. Customer changed their mind"
+                                    placeholder="e.g. Incorrect dosage, customer change of mind, doctor adjustment"
+                                    className="h-9 rounded-xl text-xs"
                                 />
                             </div>
 
-                            <div className="space-y-2">
-                                <Label htmlFor="notes">Notes</Label>
+                            <div className="space-y-1.5">
+                                <Label htmlFor="notes" className="text-xs font-semibold">
+                                    Internal Audit Notes
+                                </Label>
                                 <Textarea
                                     id="notes"
                                     value={data.notes}
                                     onChange={(event) =>
                                         setData('notes', event.target.value)
                                     }
-                                    placeholder="Optional internal notes"
+                                    placeholder="Optional internal notes for supervisor records"
                                     rows={3}
+                                    className="rounded-xl text-xs"
                                 />
                             </div>
                         </div>
 
-                        <div className="space-y-4 rounded-lg border bg-white p-4">
-                            <h2 className="font-semibold">Refund summary</h2>
+                        {/* Refund Summary & Submit */}
+                        <div className="flex flex-col justify-between space-y-4 rounded-2xl border border-border/80 bg-card p-5 shadow-xs">
+                            <div className="space-y-3">
+                                <h2 className="text-sm font-bold text-foreground border-b border-border/60 pb-2">
+                                    Refund Summary
+                                </h2>
 
-                            <div className="flex items-center justify-between text-sm">
-                                <span className="text-gray-500">
-                                    Items selected
-                                </span>
-                                <span>
-                                    {data.items.reduce(
-                                        (sum, line) => sum + line.quantity,
-                                        0,
-                                    )}
-                                </span>
+                                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                                    <span>Selected Items Count:</span>
+                                    <span className="font-mono font-semibold text-foreground">
+                                        {data.items.reduce(
+                                            (sum, line) => sum + (line.quantity || 0),
+                                            0,
+                                        )}{' '}
+                                        units
+                                    </span>
+                                </div>
+
+                                <div className="flex items-center justify-between border-t border-border/60 pt-3">
+                                    <span className="text-sm font-bold text-foreground">
+                                        Total Refund Amount:
+                                    </span>
+                                    <span className="text-xl font-bold font-mono text-emerald-600 dark:text-emerald-400">
+                                        {formatMoney(refundTotal)}
+                                    </span>
+                                </div>
+
+                                <p className="text-[11px] text-muted-foreground leading-relaxed pt-1">
+                                    Refunds strictly match original invoice price. Restocked items are returned directly to their original FEFO inventory batches.
+                                </p>
                             </div>
-
-                            <div className="flex items-center justify-between border-t pt-3">
-                                <span className="text-base font-semibold">
-                                    Refund now
-                                </span>
-                                <span className="text-xl font-bold text-green-600">
-                                    {formatMoney(refundTotal)}
-                                </span>
-                            </div>
-
-                            <p className="text-xs text-gray-500">
-                                Refunds use the price recorded on the original
-                                invoice. Restocked items go back into the exact
-                                batch they were sold from.
-                            </p>
 
                             <Button
                                 type="submit"
@@ -387,12 +386,10 @@ export default function Create({ sale }: { sale: Sale }) {
                                     refundTotal <= 0 ||
                                     fullyReturned
                                 }
-                                className="w-full"
+                                className="w-full rounded-xl text-xs font-bold gap-2 cursor-pointer h-10"
                             >
-                                <RotateCcw className="mr-2 h-4 w-4" />
-                                {processing
-                                    ? 'Processing...'
-                                    : 'Process return'}
+                                <RotateCcw className="size-4" />
+                                {processing ? 'Processing Return...' : 'Process Refund & Restock'}
                             </Button>
                         </div>
                     </div>

@@ -42,6 +42,11 @@ const cashierNavItems: NavItem[] = [
         icon: Receipt,
     },
     {
+        title: 'Shifts & Z-Report',
+        href: '/cashier/shifts',
+        icon: Clock,
+    },
+    {
         title: 'Sale Records',
         href: '/cashier/sale',
         icon: ShoppingCart,
@@ -86,6 +91,8 @@ export default function CashierAppLayout({ children, breadcrumbs = [] }: Cashier
         return currentPath === href || currentPath.startsWith(href + '/');
     };
 
+    const currentNavItem = cashierNavItems.find((item) => isLinkActive(item.href)) || cashierNavItems[0];
+
     const executeLogout = () => {
         document.body.style.removeProperty('pointer-events');
         router.post(
@@ -117,7 +124,7 @@ export default function CashierAppLayout({ children, breadcrumbs = [] }: Cashier
             <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-background/95 backdrop-blur-md shadow-xs">
                 <div className="mx-auto flex h-16 w-full items-center justify-between px-4 sm:px-6">
                     {/* Brand Logo */}
-                    <div className="flex items-center gap-6">
+                    <div className="flex items-center gap-2 sm:gap-6">
                         <Link href="/cashier/pos" className="flex items-center gap-2.5">
                             <div className="flex aspect-square size-9 shrink-0 items-center justify-center rounded-xl overflow-hidden bg-white shadow-xs border border-slate-200/60 p-1">
                                 <AppLogoIcon className="size-full" />
@@ -132,8 +139,8 @@ export default function CashierAppLayout({ children, breadcrumbs = [] }: Cashier
                             </div>
                         </Link>
 
-                        {/* Navigation Links */}
-                        <nav className="flex items-center gap-1">
+                        {/* Desktop Navigation Links */}
+                        <nav className="hidden md:flex items-center gap-1">
                             {cashierNavItems.map((item) => {
                                 const Icon = item.icon;
                                 const active = isLinkActive(item.href);
@@ -142,11 +149,12 @@ export default function CashierAppLayout({ children, breadcrumbs = [] }: Cashier
                                     <Link
                                         key={item.href}
                                         href={item.href}
-                                        className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-all ${
+                                        className={`inline-flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs lg:text-sm font-semibold transition-all ${
                                             active
                                                 ? 'bg-primary/15 text-primary shadow-xs'
                                                 : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                                         }`}
+                                        title={item.title}
                                     >
                                         {Icon && (
                                             <Icon
@@ -157,11 +165,51 @@ export default function CashierAppLayout({ children, breadcrumbs = [] }: Cashier
                                                 }`}
                                             />
                                         )}
-                                        <span className="hidden md:inline">{item.title}</span>
+                                        <span className="hidden xl:inline">{item.title}</span>
                                     </Link>
                                 );
                             })}
                         </nav>
+
+                        {/* Responsive Mobile Navigation for small width */}
+                        <div className="md:hidden flex items-center">
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        className="h-8 px-2.5 gap-1.5 rounded-xl border-border/80 bg-muted/40 text-foreground font-semibold text-xs cursor-pointer"
+                                    >
+                                        {currentNavItem?.icon && <currentNavItem.icon className="size-3.5 text-primary" />}
+                                        <span className="max-w-[80px] sm:max-w-[120px] truncate">{currentNavItem?.title}</span>
+                                        <ChevronDown className="size-3 text-muted-foreground" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="start" className="w-52 rounded-xl shadow-lg border-border/80">
+                                    <DropdownMenuLabel className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">
+                                        Cashier Navigation
+                                    </DropdownMenuLabel>
+                                    <DropdownMenuSeparator />
+                                    {cashierNavItems.map((item) => {
+                                        const Icon = item.icon;
+                                        const active = isLinkActive(item.href);
+                                        return (
+                                            <DropdownMenuItem key={item.href} asChild>
+                                                <Link
+                                                    href={item.href}
+                                                    className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-semibold cursor-pointer ${
+                                                        active ? 'bg-primary/15 text-primary font-bold' : 'text-foreground hover:bg-muted'
+                                                    }`}
+                                                >
+                                                    {Icon && <Icon className={`size-4 ${active ? 'text-primary' : 'text-muted-foreground'}`} />}
+                                                    <span>{item.title}</span>
+                                                </Link>
+                                            </DropdownMenuItem>
+                                        );
+                                    })}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </div>
                     </div>
 
                     {/* Right Tools: Status, Theme, Cashier Profile */}

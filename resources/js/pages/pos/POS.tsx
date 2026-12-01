@@ -5,7 +5,6 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { type BreadcrumbItem } from '@/types';
-import BarcodeScannerComponent from 'react-qr-barcode-scanner';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { LoaderCircle } from 'lucide-react';
@@ -34,17 +33,10 @@ type CartItem = Medicine & {
 
 export default function POS() {
     const [barcode, setBarcode] = useState('');
-    const [scanning, setScanning] = useState(false);
     const [cart, setCart] = useState<CartItem[]>([]);
     const [notFound, setNotFound] = useState(false);
     const [processing, setProcessing] = useState(false);
 
-    const handleScan = (err: any, result: any) => {
-        if (result?.text) {
-            setBarcode(result.text);
-            addToCartByBarcode(result.text);
-        }
-    };
     const increaseQuantity = (id: number) => {
         setCart(prev =>
             prev.map(item => {
@@ -230,25 +222,17 @@ export default function POS() {
             <div className="p-4">
                 <h1 className="text-2xl font-bold mb-4">Point of Sale</h1>
                 <div className="mb-4">
-                    <Button onClick={() => setScanning(!scanning)} className="mb-2">
-                        {scanning ? 'Stop Scanner' : 'Start Scanner'}
-                    </Button>
-                    {scanning && (
-                        <div className="mb-4 border p-2">
-                            <BarcodeScannerComponent
-                                width={500}
-                                height={100}
-                                onUpdate={handleScan}
-                            />
-                        </div>
-                    )}
                     <Input
-                        placeholder="Scan barcode manually"
+                        placeholder="Scan barcode with scanner gun or enter manually"
                         value={barcode}
                         onChange={(e) => setBarcode(e.target.value)}
                         onKeyDown={(e) => {
-                            if (e.key === 'Enter') addToCartByBarcode(barcode);
+                            if (e.key === 'Enter') {
+                                addToCartByBarcode(barcode);
+                                setBarcode('');
+                            }
                         }}
+                        autoFocus
                     />
                 </div>
 

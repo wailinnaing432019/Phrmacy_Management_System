@@ -32,8 +32,6 @@ import {
     ArrowDownLeft,
     ArrowUpRight,
     Banknote,
-    Barcode,
-    Camera,
     Check,
     CheckCircle2,
     Clock,
@@ -55,11 +53,9 @@ import {
     Split,
     Trash2,
     Wallet,
-    X,
     XCircle,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import BarcodeScannerComponent from 'react-qr-barcode-scanner';
 import { toast } from 'sonner';
 
 export type ActiveShiftData = {
@@ -235,7 +231,6 @@ export default function POS({
     const [cart, setCart] = useState<CartItem[]>(() => [createBlankRow()]);
     const cartRef = useRef(cart);
     const [fastScanCode, setFastScanCode] = useState('');
-    const [scanning, setScanning] = useState<number | null>(null);
     const [processing, setProcessing] = useState(false);
     const [receivedAmount, setReceivedAmount] = useState<number>(0);
 
@@ -354,16 +349,6 @@ export default function POS({
                     : item,
             ),
         );
-    };
-
-    const handleScan = (_err: unknown, result?: { getText: () => string }) => {
-        const text = result?.getText();
-
-        if (text) {
-            void addToCartByBarcode(text);
-            setScanning(null);
-            fastScanInputRef.current?.focus();
-        }
     };
 
     const updateTempBarcode = (id: number, value: string) => {
@@ -763,22 +748,9 @@ export default function POS({
                                         }
                                     }
                                 }}
-                                className="h-11 w-full text-sm font-mono pl-3 pr-28 rounded-xl border-primary/30 bg-background focus-visible:ring-primary"
+                                className="h-11 w-full text-sm font-mono px-3 rounded-xl border-primary/30 bg-background focus-visible:ring-primary"
                                 autoFocus
                             />
-                            <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="ghost"
-                                    onClick={() => setScanning(-1)}
-                                    className="h-8 gap-1 text-xs text-primary hover:bg-primary/10"
-                                    title="Scan barcode with camera"
-                                >
-                                    <Camera className="size-4" />
-                                    <span className="hidden sm:inline">Camera</span>
-                                </Button>
-                            </div>
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
@@ -806,40 +778,6 @@ export default function POS({
                     </div>
                 </div>
 
-                {/* Camera Scanner View Modal */}
-                {scanning !== null && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-                        <div className="relative w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-2xl">
-                            <div className="flex items-center justify-between pb-3 border-b border-border">
-                                <div className="flex items-center gap-2">
-                                    <Camera className="size-5 text-primary" />
-                                    <h3 className="font-bold text-sm">Camera Barcode Scanner</h3>
-                                </div>
-                                <Button
-                                    size="icon"
-                                    variant="ghost"
-                                    onClick={() => setScanning(null)}
-                                    className="size-8 rounded-lg"
-                                >
-                                    <X className="size-4" />
-                                </Button>
-                            </div>
-                            <div className="py-4">
-                                <div className="overflow-hidden rounded-xl border border-border bg-black">
-                                    <BarcodeScannerComponent
-                                        width="100%"
-                                        height={260}
-                                        onUpdate={(err, result) => handleScan(err, result)}
-                                    />
-                                </div>
-                                <p className="text-center text-xs text-muted-foreground mt-2">
-                                    Hold pharmaceutical barcode or QR code in front of camera lens.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                )}
-
                 {/* Main POS Grid: Left Table, Right Summary Checkout */}
                 <div className="grid gap-6 lg:grid-cols-3">
                     {/* Cart Items Table (2 Columns) */}
@@ -865,32 +803,20 @@ export default function POS({
                                             <TableRow key={item.id} className="hover:bg-muted/30 transition-colors">
                                                 {/* Single Combined Barcode Input */}
                                                 <TableCell>
-                                                    <div className="flex items-center gap-1.5">
-                                                        <Input
-                                                            placeholder="Scan / type code..."
-                                                            value={item.name ? item.medicine_barcode || item.tempBarcode : item.tempBarcode}
-                                                            onChange={(event) => updateTempBarcode(item.id, event.target.value)}
-                                                            onKeyDown={(event) => {
-                                                                if (event.key === 'Enter') {
-                                                                    const value = event.currentTarget.value.trim();
-                                                                    if (value.length > 0) {
-                                                                        void addToCartByBarcode(value);
-                                                                    }
+                                                    <Input
+                                                        placeholder="Scan / type code..."
+                                                        value={item.name ? item.medicine_barcode || item.tempBarcode : item.tempBarcode}
+                                                        onChange={(event) => updateTempBarcode(item.id, event.target.value)}
+                                                        onKeyDown={(event) => {
+                                                            if (event.key === 'Enter') {
+                                                                const value = event.currentTarget.value.trim();
+                                                                if (value.length > 0) {
+                                                                    void addToCartByBarcode(value);
                                                                 }
-                                                            }}
-                                                            className="h-9 font-mono text-xs rounded-xl"
-                                                        />
-                                                        <Button
-                                                            size="icon"
-                                                            variant="outline"
-                                                            type="button"
-                                                            onClick={() => setScanning(item.id)}
-                                                            title="Scan barcode with camera"
-                                                            className="size-9 rounded-xl shrink-0 text-muted-foreground hover:text-foreground"
-                                                        >
-                                                            <Camera className="size-3.5" />
-                                                        </Button>
-                                                    </div>
+                                                            }
+                                                        }}
+                                                        className="h-9 font-mono text-xs rounded-xl"
+                                                    />
                                                 </TableCell>
 
                                                 {/* Medicine Name & Stock */}

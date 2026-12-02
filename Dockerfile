@@ -13,7 +13,7 @@ WORKDIR /var/www/html
 COPY . .
 
 RUN composer install --no-dev --optimize-autoloader --no-interaction
-RUN npm ci && NODE_OPTIONS="--max-old-space-size=384" npm run build && rm -rf node_modules
+RUN npm ci && NODE_OPTIONS="--max-old-space-size=768" npm run build && rm -rf node_modules
 
 RUN chmod -R 775 storage bootstrap/cache
 

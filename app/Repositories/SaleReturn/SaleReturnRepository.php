@@ -20,9 +20,10 @@ class SaleReturnRepository extends BaseRepository implements SaleReturnRepositor
         return $this->query()
             ->with(['sale:id,invoice_no,total', 'processor:id,name'])
             ->when($search, function (Builder $query, string $value) {
-                $query->where(function (Builder $sub) use ($value) {
-                    $sub->where('return_no', 'like', "%{$value}%")
-                        ->orWhereHas('sale', fn (Builder $sale) => $sale->where('invoice_no', 'like', "%{$value}%"));
+                $like = $this->likeOperator();
+                $query->where(function (Builder $sub) use ($value, $like) {
+                    $sub->where('return_no', $like, "%{$value}%")
+                        ->orWhereHas('sale', fn (Builder $sale) => $sale->where('invoice_no', $like, "%{$value}%"));
                 });
             })
             ->latest()

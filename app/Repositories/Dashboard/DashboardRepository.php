@@ -53,19 +53,22 @@ class DashboardRepository implements DashboardRepositoryInterface
     {
         $currentYear = now()->year;
         $currentMonth = now()->month;
+        $dayExpr = fn (string $column): string => DB::getDriverName() === 'pgsql'
+            ? "EXTRACT(DAY FROM {$column})::integer"
+            : "DAY({$column})";
 
         $dailyOnline = Order::query()
-            ->select(DB::raw('DAY(updated_at) as day_num'), DB::raw('SUM(total) as total'))
+            ->select(DB::raw($dayExpr('updated_at').' as day_num'), DB::raw('SUM(total) as total'))
             ->where('status', 'completed')
             ->whereYear('updated_at', $currentYear)
             ->whereMonth('updated_at', $currentMonth)
-            ->groupBy('day_num');
+            ->groupBy(DB::raw($dayExpr('updated_at')));
 
         $dailyShop = SaleItem::query()
-            ->select(DB::raw('DAY(created_at) as day_num'), DB::raw('SUM(subtotal) as total'))
+            ->select(DB::raw($dayExpr('created_at').' as day_num'), DB::raw('SUM(subtotal) as total'))
             ->whereYear('created_at', $currentYear)
             ->whereMonth('created_at', $currentMonth)
-            ->groupBy('day_num');
+            ->groupBy(DB::raw($dayExpr('created_at')));
 
         $combined = $dailyOnline
             ->unionAll($dailyShop)

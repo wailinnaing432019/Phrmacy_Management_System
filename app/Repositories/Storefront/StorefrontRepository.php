@@ -7,6 +7,7 @@ use App\Models\Medicine;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class StorefrontRepository implements StorefrontRepositoryInterface
 {
@@ -72,9 +73,11 @@ class StorefrontRepository implements StorefrontRepositoryInterface
 
         $this->applyFilters($query, $filters);
 
-        $orderedIds = implode(',', array_map('intval', $topIds));
+        $orderMap = array_flip(array_map('intval', $topIds));
 
-        return $query->orderByRaw("FIELD(id, {$orderedIds})")->get();
+        return $query->get()
+            ->sortBy(fn (Medicine $medicine) => $orderMap[$medicine->id] ?? PHP_INT_MAX)
+            ->values();
     }
 
     /**
@@ -110,7 +113,8 @@ class StorefrontRepository implements StorefrontRepositoryInterface
     private function applyFilters(Builder $query, array $filters): void
     {
         if (! empty($filters['search'])) {
-            $query->where('name', 'like', '%'.$filters['search'].'%');
+            $operator = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
+            $query->where('name', $operator, '%'.$filters['search'].'%');
         }
 
         if (! empty($filters['category_id'])) {

@@ -6,6 +6,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 abstract class BaseRepository implements BaseRepositoryInterface
 {
@@ -77,5 +78,25 @@ abstract class BaseRepository implements BaseRepositoryInterface
     public function count(): int
     {
         return $this->query()->count();
+    }
+
+    /**
+     * Case-insensitive LIKE operator for the active database driver.
+     */
+    protected function likeOperator(): string
+    {
+        return DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
+    }
+
+    /**
+     * Search a numeric column using LIKE/ILIKE safely on both MySQL and PostgreSQL.
+     */
+    protected function orWhereNumericLike(Builder $query, string $column, string $search): Builder
+    {
+        if (DB::getDriverName() === 'pgsql') {
+            return $query->orWhereRaw("CAST({$column} AS TEXT) ILIKE ?", ["%{$search}%"]);
+        }
+
+        return $query->orWhere($column, 'like', "%{$search}%");
     }
 }

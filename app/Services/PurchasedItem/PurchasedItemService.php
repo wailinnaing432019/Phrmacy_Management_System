@@ -36,9 +36,10 @@ class PurchasedItemService
             ->whereColumn('qty', '>', 'sold_qty');
 
         if ($search) {
-            $query->whereHas('medicine', function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('medicine_barcode', 'like', "%{$search}%");
+            $like = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
+            $query->whereHas('medicine', function ($q) use ($search, $like) {
+                $q->where('name', $like, "%{$search}%")
+                    ->orWhere('medicine_barcode', $like, "%{$search}%");
             });
         }
 

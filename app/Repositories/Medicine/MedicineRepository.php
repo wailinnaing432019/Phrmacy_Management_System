@@ -29,10 +29,11 @@ class MedicineRepository extends BaseRepository implements MedicineRepositoryInt
 
         if (! empty($filters['search'])) {
             $search = $filters['search'];
+            $like = $this->likeOperator();
 
-            $query->where(function ($builder) use ($search) {
-                $builder->where('name', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%");
+            $query->where(function ($builder) use ($search, $like) {
+                $builder->where('name', $like, "%{$search}%")
+                    ->orWhere('description', $like, "%{$search}%");
             });
         }
 

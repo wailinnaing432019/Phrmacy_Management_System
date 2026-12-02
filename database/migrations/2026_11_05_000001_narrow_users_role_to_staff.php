@@ -40,8 +40,17 @@ return new class extends Migration
         // 3. Delete legacy role='user' rows from users.
         DB::table('users')->where('role', 'user')->delete();
 
-        // 4. Narrow the users.role enum to ('admin','cashier'), default 'cashier'.
-        DB::statement("ALTER TABLE users MODIFY role ENUM('admin','cashier') NOT NULL DEFAULT 'cashier'");
+        // 4. Narrow the users.role allowed values to ('admin','cashier'), default 'cashier'.
+        $driver = DB::getDriverName();
+
+        if ($driver === 'pgsql') {
+            DB::statement('ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check');
+            DB::statement('ALTER TABLE users ALTER COLUMN role TYPE VARCHAR(255)');
+            DB::statement("ALTER TABLE users ALTER COLUMN role SET DEFAULT 'cashier'");
+            DB::statement("ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('admin', 'cashier'))");
+        } elseif (in_array($driver, ['mysql', 'mariadb'], true)) {
+            DB::statement("ALTER TABLE users MODIFY role ENUM('admin','cashier') NOT NULL DEFAULT 'cashier'");
+        }
     }
 
     /**
@@ -51,8 +60,17 @@ return new class extends Migration
      */
     public function down(): void
     {
-        // Re-widen the enum to include 'user'.
-        DB::statement("ALTER TABLE users MODIFY role ENUM('admin','cashier','user') NOT NULL DEFAULT 'cashier'");
+        // Re-widen the allowed values to include 'user'.
+        $driver = DB::getDriverName();
+
+        if ($driver === 'pgsql') {
+            DB::statement('ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check');
+            DB::statement('ALTER TABLE users ALTER COLUMN role TYPE VARCHAR(255)');
+            DB::statement("ALTER TABLE users ALTER COLUMN role SET DEFAULT 'cashier'");
+            DB::statement("ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('admin', 'cashier', 'user'))");
+        } elseif (in_array($driver, ['mysql', 'mariadb'], true)) {
+            DB::statement("ALTER TABLE users MODIFY role ENUM('admin','cashier','user') NOT NULL DEFAULT 'cashier'");
+        }
 
         // Re-add nullable user_id column without FK (FK to deleted rows cannot be restored).
         Schema::table('orders', function (Blueprint $table) {

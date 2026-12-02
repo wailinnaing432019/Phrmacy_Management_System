@@ -86,9 +86,11 @@ class SaleRepository extends BaseRepository implements SaleRepositoryInterface
             return;
         }
 
-        $query->where(function (Builder $builder) use ($search) {
-            $builder->where('invoice_no', 'like', "%{$search}%")
-                ->orWhere('total', 'like', "%{$search}%");
+        $like = $this->likeOperator();
+
+        $query->where(function (Builder $builder) use ($search, $like) {
+            $builder->where('invoice_no', $like, "%{$search}%");
+            $this->orWhereNumericLike($builder, 'total', $search);
         });
     }
 

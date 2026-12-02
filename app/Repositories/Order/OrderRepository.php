@@ -27,11 +27,12 @@ class OrderRepository extends BaseRepository implements OrderRepositoryInterface
 
         if (! empty($filters['search'])) {
             $search = $filters['search'];
+            $like = $this->likeOperator();
 
-            $query->where(function (Builder $builder) use ($search) {
-                $builder->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%");
+            $query->where(function (Builder $builder) use ($search, $like) {
+                $builder->where('name', $like, "%{$search}%")
+                    ->orWhere('email', $like, "%{$search}%")
+                    ->orWhere('phone', $like, "%{$search}%");
             });
         }
 
@@ -103,9 +104,11 @@ class OrderRepository extends BaseRepository implements OrderRepositoryInterface
             return;
         }
 
-        $query->where(function (Builder $builder) use ($search) {
-            $builder->where('order_no', 'like', "%{$search}%")
-                ->orWhere('total', 'like', "%{$search}%");
+        $like = $this->likeOperator();
+
+        $query->where(function (Builder $builder) use ($search, $like) {
+            $builder->where('order_no', $like, "%{$search}%");
+            $this->orWhereNumericLike($builder, 'total', $search);
         });
     }
 

@@ -52,13 +52,33 @@ class CashierShift extends Model
     }
 
     /**
-     * Resolve route binding accepting UUID or legacy ID.
+     * Resolve route binding accepting UUID or legacy numeric ID safely across MySQL and PostgreSQL.
      */
     public function resolveRouteBinding($value, $field = null)
     {
-        return $this->where($field ?? 'uuid', $value)
-            ->orWhere('id', $value)
-            ->firstOrFail();
+        if ($field !== null) {
+            if ($field === 'id' && ! ctype_digit((string) $value)) {
+                return null;
+            }
+
+            if ($field === 'uuid' && ! Str::isUuid((string) $value)) {
+                return null;
+            }
+
+            return $this->where($field, $value)->first();
+        }
+
+        $valueStr = (string) $value;
+
+        if (Str::isUuid($valueStr)) {
+            return $this->where('uuid', $valueStr)->first();
+        }
+
+        if (ctype_digit($valueStr)) {
+            return $this->where('id', (int) $valueStr)->first();
+        }
+
+        return null;
     }
 
     protected $casts = [

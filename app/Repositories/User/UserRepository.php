@@ -21,10 +21,11 @@ class UserRepository extends BaseRepository implements UserRepositoryInterface
 
         if (! empty($filters['search'])) {
             $search = $filters['search'];
+            $like = $this->likeOperator();
 
-            $query->where(function (Builder $builder) use ($search) {
-                $builder->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%");
+            $query->where(function (Builder $builder) use ($search, $like) {
+                $builder->where('name', $like, "%{$search}%")
+                    ->orWhere('email', $like, "%{$search}%");
             });
         }
 

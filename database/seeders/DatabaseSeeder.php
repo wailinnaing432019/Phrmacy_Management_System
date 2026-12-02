@@ -11,9 +11,6 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // No users are seeded on purpose: shipping default credentials is a
-        // security risk. Create the first admin with:
-        //
-        //     php artisan app:create-admin
+        $this->call(DemoShowcaseSeeder::class);
     }
 }

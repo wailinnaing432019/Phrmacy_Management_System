@@ -358,14 +358,14 @@ export default function Dashboard({
 
                             {/* Export to Excel / CSV */}
                             <div className="flex items-center gap-2">
-                                <a href={exportUrl} download>
+                                <a href={exportUrl}>
                                     <Button
                                         size="sm"
                                         variant="outline"
                                         className="h-8 rounded-xl text-xs font-semibold gap-1.5 shadow-xs cursor-pointer border-emerald-500/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10"
                                     >
                                         <Download className="size-3.5" />
-                                        <span>Export Excel (CSV)</span>
+                                        <span>Export Excel (.xlsx)</span>
                                     </Button>
                                 </a>
                             </div>

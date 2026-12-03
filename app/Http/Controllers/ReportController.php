@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\AnalyticsReportExport;
 use App\Models\CashierShift;
 use App\Models\Medicine;
 use App\Models\Sale;
@@ -9,20 +10,26 @@ use App\Models\SaleItem;
 use App\Models\SalePayment;
 use App\Models\SaleReturn;
 use App\Models\User;
+use App\Services\Report\ReportAnalyticsService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ReportController extends Controller
 {
+    public function __construct(
+        private readonly ReportAnalyticsService $analytics,
+    ) {}
+
     /**
      * Display the main Reports & Analytics dashboard.
      */
     public function index(Request $request)
     {
-        [$startDate, $endDate, $period] = $this->resolveDateRange($request);
+        [$startDate, $endDate, $period] = $this->analytics->resolveDateRange($request);
         $cashierId = $request->input('cashier_id');
 
         // 1. Sales Summary
@@ -202,6 +209,13 @@ class ReportController extends Controller
             ->select('id', 'name', 'role')
             ->get();
 
+        $analyticsData = $this->analytics->buildWorkbookData(
+            $startDate,
+            $endDate,
+            $period,
+            $cashierId ?: 'all'
+        );
+
         return Inertia::render('reports/Index', [
             'summary' => [
                 'gross_sales' => $grossSales,
@@ -215,6 +229,7 @@ class ReportController extends Controller
                 'returns_count' => $returnsCount,
                 'returns_amount' => $returnsAmount,
             ],
+            'profit_summary' => $analyticsData['financial_summary'],
             'payment_methods_breakdown' => $paymentsBreakdown,
             'daily_trends' => $dailyTrends,
             'shifts_list' => $shiftsList,
@@ -232,117 +247,16 @@ class ReportController extends Controller
     }
 
     /**
-     * Export sales & transactions report as CSV.
+     * Export multi-sheet Excel (.xlsx) analytics workbook with AutoFilters and Profit & Loss summary.
      */
-    public function export(Request $request): StreamedResponse
+    public function export(Request $request): BinaryFileResponse
     {
-        [$startDate, $endDate, $period] = $this->resolveDateRange($request);
-        $cashierId = $request->input('cashier_id');
+        [$startDate, $endDate, $period] = $this->analytics->resolveDateRange($request);
+        $cashierId = $request->input('cashier_id', 'all');
 
-        $sales = Sale::query()
-            ->with(['user', 'payments'])
-            ->whereBetween('created_at', [$startDate, $endDate])
-            ->when($cashierId && $cashierId !== 'all', fn ($q) => $q->where('sale_by', $cashierId))
-            ->orderBy('created_at', 'desc')
-            ->get();
+        $data = $this->analytics->buildWorkbookData($startDate, $endDate, $period, $cashierId);
+        $fileName = 'helixpharma_analytics_report_'.$startDate->format('Ymd').'_to_'.$endDate->format('Ymd').'.xlsx';
 
-        $fileName = 'sales_report_'.$startDate->format('Ymd').'_to_'.$endDate->format('Ymd').'.csv';
-
-        $headers = [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
-            'Pragma' => 'no-cache',
-            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
-            'Expires' => '0',
-        ];
-
-        return response()->stream(function () use ($sales) {
-            $handle = fopen('php://output', 'w');
-            // Write UTF-8 BOM for Excel compatibility
-            fprintf($handle, chr(0xEF).chr(0xBB).chr(0xBF));
-
-            // Header row
-            fputcsv($handle, [
-                'Invoice No',
-                'Date & Time',
-                'Cashier',
-                'Gross Total (MMK)',
-                'Refunded Total (MMK)',
-                'Net Total (MMK)',
-                'Primary Payment Method',
-                'All Payments Breakdown',
-            ]);
-
-            foreach ($sales as $sale) {
-                $paymentsDetail = $sale->payments->map(function ($p) {
-                    return "{$p->payment_method_name}: ".number_format($p->amount);
-                })->implode(' | ');
-
-                $netTotal = max(0, (float) $sale->total - (float) $sale->refunded_total);
-
-                fputcsv($handle, [
-                    $sale->invoice_no,
-                    $sale->created_at?->format('Y-m-d H:i:s'),
-                    $sale->user?->name ?? 'Unknown',
-                    number_format($sale->total, 2, '.', ''),
-                    number_format($sale->refunded_total, 2, '.', ''),
-                    number_format($netTotal, 2, '.', ''),
-                    strtoupper($sale->payment_method),
-                    $paymentsDetail ?: strtoupper($sale->payment_method),
-                ]);
-            }
-
-            fclose($handle);
-        }, 200, $headers);
-    }
-
-    /**
-     * Resolve start and end dates from user input or period presets.
-     */
-    private function resolveDateRange(Request $request): array
-    {
-        $period = $request->input('period', 'this_month');
-
-        switch ($period) {
-            case 'today':
-                $start = Carbon::today()->startOfDay();
-                $end = Carbon::today()->endOfDay();
-                break;
-            case 'yesterday':
-                $start = Carbon::yesterday()->startOfDay();
-                $end = Carbon::yesterday()->endOfDay();
-                break;
-            case 'this_week':
-                $start = Carbon::now()->startOfWeek();
-                $end = Carbon::now()->endOfWeek();
-                break;
-            case 'last_week':
-                $start = Carbon::now()->subWeek()->startOfWeek();
-                $end = Carbon::now()->subWeek()->endOfWeek();
-                break;
-            case 'this_month':
-                $start = Carbon::now()->startOfMonth();
-                $end = Carbon::now()->endOfMonth();
-                break;
-            case 'last_month':
-                $start = Carbon::now()->subMonth()->startOfMonth();
-                $end = Carbon::now()->subMonth()->endOfMonth();
-                break;
-            case 'custom':
-                $start = $request->filled('start_date')
-                    ? Carbon::parse($request->input('start_date'))->startOfDay()
-                    : Carbon::now()->startOfMonth();
-                $end = $request->filled('end_date')
-                    ? Carbon::parse($request->input('end_date'))->endOfDay()
-                    : Carbon::now()->endOfDay();
-                break;
-            default:
-                $period = 'this_month';
-                $start = Carbon::now()->startOfMonth();
-                $end = Carbon::now()->endOfMonth();
-                break;
-        }
-
-        return [$start, $end, $period];
+        return Excel::download(new AnalyticsReportExport($data), $fileName);
     }
 }

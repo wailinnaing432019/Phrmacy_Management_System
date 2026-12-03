@@ -215,6 +215,15 @@ export default function Index({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Pharmacy Reports & Analytics" />
 
+            <style>{`
+                @media print {
+                    @page {
+                        size: A4 portrait;
+                        margin: 12mm;
+                    }
+                }
+            `}</style>
+
             <div className="mx-auto flex h-full w-full max-w-7xl flex-1 flex-col gap-6 p-4 sm:p-6">
                 {/* Header Section */}
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-border/60 pb-5">
@@ -794,6 +803,7 @@ export default function Index({
                                                                     variant="ghost"
                                                                     onClick={() => window.open(`/shifts/${shiftKey}/z-report`, '_blank')}
                                                                     className="size-7 rounded-lg text-muted-foreground hover:text-foreground"
+                                                                    title="Print A4 Shift Report"
                                                                 >
                                                                     <Printer className="size-3.5" />
                                                                 </Button>

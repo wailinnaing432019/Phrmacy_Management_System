@@ -189,11 +189,21 @@ function QuantityInput({ value, max, disabled, onCommit }: QuantityInputProps) {
     );
 }
 
+export type QuickChangeItem = {
+    id: number;
+    name: string;
+    selling_price: number;
+    barcode: string;
+    base_unit: string;
+};
+
 export default function POS({
     payment_methods = [],
+    quick_change_items = [],
     active_shift = null,
 }: {
     payment_methods?: PaymentMethodItem[];
+    quick_change_items?: QuickChangeItem[];
     active_shift?: ActiveShiftData | null;
 }) {
     const tempId = useRef(0);
@@ -783,6 +793,29 @@ export default function POS({
                             )}
                         </div>
                     </div>
+
+                    {quick_change_items.length > 0 && (
+                        <div className="mt-3 pt-2.5 border-t border-primary/15 flex flex-wrap items-center gap-2">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                                Small-Change Items:
+                            </span>
+                            {quick_change_items.map((item) => (
+                                <button
+                                    key={item.id}
+                                    type="button"
+                                    onClick={() => void addToCartByBarcode(item.barcode)}
+                                    title={`${item.name} (${item.barcode})`}
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-primary/25 bg-background px-2.5 py-1 text-xs font-semibold text-foreground hover:border-primary hover:bg-primary/10 transition-colors cursor-pointer"
+                                >
+                                    <Plus className="size-3 text-primary" />
+                                    <span className="max-w-[140px] truncate">{item.name}</span>
+                                    <span className="font-mono font-bold text-primary">
+                                        {item.selling_price.toLocaleString()} MMK
+                                    </span>
+                                </button>
+                            ))}
+                        </div>
+                    )}
                 </div>
 
                 {/* Main POS Grid: Left Table, Right Summary Checkout */}

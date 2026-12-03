@@ -177,6 +177,10 @@
         </tbody>
     </table>
 
+    @php
+        $itemsValue = $return->items->sum('subtotal');
+        $adjustment = $itemsValue - $return->total;
+    @endphp
     <table class="totals">
         <tr>
             <td>Original sale total</td>
@@ -186,6 +190,16 @@
             <td>Total refunded on this sale</td>
             <td class="text-right">{{ number_format($return->sale->refunded_total, 2) }} MMK</td>
         </tr>
+        @if (abs($adjustment) > 0.01)
+            <tr>
+                <td>Returned items value</td>
+                <td class="text-right">{{ number_format($itemsValue, 2) }} MMK</td>
+            </tr>
+            <tr>
+                <td>Refund adjustment</td>
+                <td class="text-right">{{ $adjustment > 0 ? '-' : '+' }}{{ number_format(abs($adjustment), 2) }} MMK</td>
+            </tr>
+        @endif
         <tr class="grand">
             <td>Refunded now</td>
             <td class="text-right">{{ number_format($return->total, 2) }} MMK</td>

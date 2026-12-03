@@ -276,9 +276,11 @@ class CashierShiftController extends Controller
         $shift->load(['user', 'movements']);
         $metrics = $shift->getLiveMetrics();
 
-        $siteContent = SiteContent::first();
+        $contents = SiteContent::getFormattedContents();
+        $contact = $contents['contact'] ?? [];
 
         return Inertia::render('shifts/ZReport', [
+            'is_admin' => auth()->user()->hasRole('admin'),
             'shift' => [
                 'id' => $shift->id,
                 'uuid' => $shift->uuid,
@@ -303,10 +305,10 @@ class CashierShiftController extends Controller
                 ]),
             ],
             'site' => [
-                'name' => $siteContent->company_name ?? 'HelixPharma Pharmacy',
-                'address' => $siteContent->address ?? 'No. 123, Bogyoke Road, Yangon',
-                'phone' => $siteContent->phone ?? '09-790000001',
-                'email' => $siteContent->email ?? 'info@helixpharma.com',
+                'name' => config('app.name', 'HelixPharma Pharmacy'),
+                'address' => $contact['address'] ?? 'No. 124, Pyay Road, Kamayut Township, Yangon',
+                'phone' => $contact['hotline'] ?? '+95 9 123 456 789',
+                'email' => $contact['email'] ?? 'support@helixpharma.com',
             ],
         ]);
     }

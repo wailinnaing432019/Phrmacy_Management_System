@@ -76,7 +76,7 @@ class SaleReturnService
                 'notes' => $validated['notes'] ?? null,
             ]);
 
-            $total = 0.0;
+            $calculatedTotal = 0.0;
 
             foreach ($requested as $line) {
                 $item = $saleItems->get($line['sale_item_id']);
@@ -96,7 +96,7 @@ class SaleReturnService
                     ]);
                 }
 
-                // Refunds always use the price recorded on the original sale.
+                // Line valuation uses the price recorded on the original sale.
                 $subtotal = round($quantity * (float) $item->unit_price, 2);
                 $restock = (bool) ($line['restock'] ?? true) && $item->purchased_item_id !== null;
 
@@ -130,11 +130,32 @@ class SaleReturnService
                     );
                 }
 
-                $total += $subtotal;
+                $calculatedTotal += $subtotal;
             }
 
-            $saleReturn->update(['total' => $total]);
-            $sale->increment('refunded_total', $total);
+            $remainingRefundable = round(max(0, (float) $sale->total - (float) $sale->refunded_total), 2);
+            $hasCustomAmount = array_key_exists('refund_amount', $validated)
+                && $validated['refund_amount'] !== null
+                && $validated['refund_amount'] !== '';
+
+            $finalRefundTotal = $hasCustomAmount
+                ? round((float) $validated['refund_amount'], 2)
+                : min($calculatedTotal, $remainingRefundable);
+
+            if ($finalRefundTotal < 0) {
+                throw ValidationException::withMessages([
+                    'refund_amount' => 'Refund amount cannot be negative.',
+                ]);
+            }
+
+            if ($finalRefundTotal > $remainingRefundable) {
+                throw ValidationException::withMessages([
+                    'refund_amount' => "Refund amount ({$finalRefundTotal} MMK) cannot exceed the remaining refundable amount ({$remainingRefundable} MMK).",
+                ]);
+            }
+
+            $saleReturn->update(['total' => $finalRefundTotal]);
+            $sale->increment('refunded_total', $finalRefundTotal);
 
             return $saleReturn;
         });

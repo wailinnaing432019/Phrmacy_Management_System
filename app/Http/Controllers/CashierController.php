@@ -42,8 +42,24 @@ class CashierController extends Controller
             ->where('status', 'open')
             ->first();
 
+        $quickChangeItems = \App\Models\Medicine::query()
+            ->where('status', 'available')
+            ->inStock()
+            ->whereIn('selling_price', [100, 200, 300, 400, 500])
+            ->orderBy('selling_price')
+            ->get(['id', 'name', 'selling_price', 'medicine_barcode', 'base_unit'])
+            ->map(fn ($m) => [
+                'id' => $m->id,
+                'name' => $m->name,
+                'selling_price' => (float) $m->selling_price,
+                'barcode' => $m->medicine_barcode ?: (string) $m->id,
+                'base_unit' => $m->base_unit ?: 'Piece',
+            ])
+            ->values();
+
         return Inertia::render('cashier/Pos', [
             'payment_methods' => $paymentMethods,
+            'quick_change_items' => $quickChangeItems,
             'active_shift' => $activeShift ? [
                 'id' => $activeShift->id,
                 'uuid' => $activeShift->uuid,

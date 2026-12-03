@@ -320,6 +320,7 @@ class DemoShowcaseSeeder extends Seeder
             'chronic' => ['name' => 'Chronic Care & Diabetes', 'description' => 'Long-term blood pressure, glucose, and cardiac care.', 'trending' => false],
             'first_aid' => ['name' => 'First Aid & Topical', 'description' => 'Antiseptics, wound dressings, and dermatological creams.', 'trending' => false],
             'pediatric' => ['name' => 'Pediatric Care', 'description' => 'Gentle syrups, drops, and children wellness formulations.', 'trending' => false],
+            'small_change' => ['name' => 'Small Change & Counter Care', 'description' => 'Affordable 100–500 MMK counter lozenges and care essentials for small-change convenience.', 'trending' => false],
         ];
 
         $categories = [];
@@ -645,6 +646,77 @@ class DemoShowcaseSeeder extends Seeder
                 'batches' => [
                     // Low stock showcase item (5 left <= threshold 10)
                     ['qty' => 15, 'sold_pre' => 10, 'unit_price' => 4800, 'mfd' => $now->copy()->subMonths(3), 'exp' => $now->copy()->addMonths(12), 'at' => $olderPurchaseAt, 'desc' => 'Low stock pediatric batch'],
+                ],
+            ],
+            // Small-change counter substitute items (100 - 500 MMK)
+            'lozenge_100' => [
+                'name' => 'Herbal Mint Lozenge (Single)',
+                'category' => 'small_change',
+                'supplier' => 'aa',
+                'description' => 'Refreshing herbal mint candy/lozenge (100 MMK counter small-change item).',
+                'base_unit' => 'Piece',
+                'selling_price' => 100,
+                'stock_limit' => 50,
+                'barcode' => '8851000009101',
+                'units' => [],
+                'batches' => [
+                    ['qty' => 500, 'unit_price' => 65, 'mfd' => $now->copy()->subMonth(), 'exp' => $now->copy()->addMonths(18), 'at' => $monthPurchaseAt, 'desc' => 'Counter change jar batch'],
+                ],
+            ],
+            'prep_pad_200' => [
+                'name' => 'Alcohol Prep Swab Pad',
+                'category' => 'small_change',
+                'supplier' => 'aa',
+                'description' => 'Single sterile 70% isopropyl alcohol prep pad (200 MMK counter small-change item).',
+                'base_unit' => 'Sachet',
+                'selling_price' => 200,
+                'stock_limit' => 50,
+                'barcode' => '8851000009201',
+                'units' => [],
+                'batches' => [
+                    ['qty' => 400, 'unit_price' => 120, 'mfd' => $now->copy()->subMonth(), 'exp' => $now->copy()->addMonths(24), 'at' => $monthPurchaseAt, 'desc' => 'Counter change box'],
+                ],
+            ],
+            'plaster_300' => [
+                'name' => 'Waterproof Adhesive Plaster Strip',
+                'category' => 'small_change',
+                'supplier' => 'aa',
+                'description' => 'Individually wrapped flexible bandage strip (300 MMK counter small-change item).',
+                'base_unit' => 'Strip',
+                'selling_price' => 300,
+                'stock_limit' => 40,
+                'barcode' => '8851000009301',
+                'units' => [],
+                'batches' => [
+                    ['qty' => 350, 'unit_price' => 180, 'mfd' => $now->copy()->subMonth(), 'exp' => $now->copy()->addMonths(24), 'at' => $monthPurchaseAt, 'desc' => 'Counter change box'],
+                ],
+            ],
+            'honey_lozenge_400' => [
+                'name' => 'Honey Lemon Throat Lozenge (2s)',
+                'category' => 'small_change',
+                'supplier' => 'mega',
+                'description' => 'Soothing 2-piece honey lemon lozenge pack (400 MMK counter small-change item).',
+                'base_unit' => 'Pack',
+                'selling_price' => 400,
+                'stock_limit' => 30,
+                'barcode' => '8851000009401',
+                'units' => [],
+                'batches' => [
+                    ['qty' => 300, 'unit_price' => 260, 'mfd' => $now->copy()->subMonth(), 'exp' => $now->copy()->addMonths(18), 'at' => $monthPurchaseAt, 'desc' => 'Counter change pack'],
+                ],
+            ],
+            'mask_500' => [
+                'name' => '3-Ply Medical Mask / Mini Tissue (Single)',
+                'category' => 'small_change',
+                'supplier' => 'aa',
+                'description' => 'Sealed single-pack hygiene mask / pocket tissue (500 MMK counter small-change item).',
+                'base_unit' => 'Pack',
+                'selling_price' => 500,
+                'stock_limit' => 30,
+                'barcode' => '8851000009501',
+                'units' => [],
+                'batches' => [
+                    ['qty' => 300, 'unit_price' => 300, 'mfd' => $now->copy()->subMonth(), 'exp' => $now->copy()->addMonths(24), 'at' => $monthPurchaseAt, 'desc' => 'Counter change supply'],
                 ],
             ],
         ];

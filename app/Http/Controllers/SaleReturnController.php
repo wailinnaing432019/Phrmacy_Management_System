@@ -45,6 +45,7 @@ class SaleReturnController extends Controller
             'items.*.sale_item_id' => 'required|integer|exists:sale_items,id',
             'items.*.quantity' => 'required|integer|min:0',
             'items.*.restock' => 'boolean',
+            'refund_amount' => 'nullable|numeric|min:0',
             'refund_method' => 'required|in:cash,card,transfer,other',
             'reason' => 'nullable|string|max:255',
             'notes' => 'nullable|string|max:1000',

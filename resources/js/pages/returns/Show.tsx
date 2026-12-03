@@ -177,28 +177,58 @@ export default function Show({ saleReturn }: { saleReturn: SaleReturn }) {
                     </div>
 
                     <div className="flex flex-col items-end gap-1 border-t border-border/60 p-4 text-sm bg-muted/20">
-                        <div className="flex w-full max-w-xs justify-between">
-                            <span className="text-muted-foreground">
-                                Original sale total
-                            </span>
-                            <span>
-                                {formatMoney(saleReturn.sale.total)}
-                            </span>
-                        </div>
-                        <div className="flex w-full max-w-xs justify-between">
-                            <span className="text-muted-foreground">
-                                Total refunded on this sale
-                            </span>
-                            <span className="font-mono text-muted-foreground">
-                                {formatMoney(saleReturn.sale.refunded_total)}
-                            </span>
-                        </div>
-                        <div className="flex w-full max-w-xs justify-between border-t border-border/60 pt-2 text-base font-bold">
-                            <span className="text-foreground">This return</span>
-                            <span className="font-mono text-emerald-600 dark:text-emerald-400">
-                                {formatMoney(saleReturn.total)}
-                            </span>
-                        </div>
+                        {(() => {
+                            const itemsValue = saleReturn.items.reduce(
+                                (sum, item) => sum + item.subtotal,
+                                0,
+                            );
+                            const adjustment = itemsValue - saleReturn.total;
+                            return (
+                                <>
+                                    <div className="flex w-full max-w-xs justify-between">
+                                        <span className="text-muted-foreground">
+                                            Original sale total
+                                        </span>
+                                        <span className="font-mono">
+                                            {formatMoney(saleReturn.sale.total)}
+                                        </span>
+                                    </div>
+                                    <div className="flex w-full max-w-xs justify-between">
+                                        <span className="text-muted-foreground">
+                                            Total refunded on this sale
+                                        </span>
+                                        <span className="font-mono text-muted-foreground">
+                                            {formatMoney(saleReturn.sale.refunded_total)}
+                                        </span>
+                                    </div>
+                                    {Math.abs(adjustment) > 0.01 && (
+                                        <>
+                                            <div className="flex w-full max-w-xs justify-between">
+                                                <span className="text-muted-foreground">
+                                                    Returned items value
+                                                </span>
+                                                <span className="font-mono">
+                                                    {formatMoney(itemsValue)}
+                                                </span>
+                                            </div>
+                                            <div className="flex w-full max-w-xs justify-between text-amber-600 dark:text-amber-400">
+                                                <span>Refund adjustment</span>
+                                                <span className="font-mono">
+                                                    {adjustment > 0 ? '-' : '+'}
+                                                    {formatMoney(Math.abs(adjustment))}
+                                                </span>
+                                            </div>
+                                        </>
+                                    )}
+                                    <div className="flex w-full max-w-xs justify-between border-t border-border/60 pt-2 text-base font-bold">
+                                        <span className="text-foreground">This return</span>
+                                        <span className="font-mono text-emerald-600 dark:text-emerald-400">
+                                            {formatMoney(saleReturn.total)}
+                                        </span>
+                                    </div>
+                                </>
+                            );
+                        })()}
                     </div>
                 </div>
 

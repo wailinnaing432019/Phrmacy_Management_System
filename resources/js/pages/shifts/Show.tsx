@@ -242,7 +242,7 @@ export default function Show({ shift, is_admin }: Props) {
                         className="rounded-xl font-bold shadow-xs gap-1.5 cursor-pointer"
                     >
                         <Printer className="size-4" />
-                        Print 80mm Z-Report
+                        {is_admin ? 'Print A4 Shift Report' : 'Print 80mm Z-Report'}
                     </Button>
                 </div>
             </div>

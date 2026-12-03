@@ -431,7 +431,7 @@ export default function Index({ shifts, cashiers = [], filters = {}, is_admin, m
                                                             variant="ghost"
                                                             onClick={() => window.open(zReportUrl, '_blank')}
                                                             className="size-8 rounded-lg text-primary hover:bg-primary/10"
-                                                            title="Print 80mm Z-Report"
+                                                            title={is_admin ? 'Print A4 Shift Report' : 'Print 80mm Z-Report'}
                                                         >
                                                             <Printer className="size-4" />
                                                         </Button>

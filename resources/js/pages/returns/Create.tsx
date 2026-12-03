@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { AlertTriangle, ArrowLeft, RotateCcw, ShieldCheck } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { route } from 'ziggy-js';
 
 interface SaleItem {
@@ -31,16 +32,17 @@ interface Sale {
 
 type RefundMethod = 'cash' | 'card' | 'transfer' | 'other';
 
-interface ReturnForm {
+type ReturnForm = {
     items: {
         sale_item_id: number;
         quantity: number;
         restock: boolean;
     }[];
+    refund_amount: number | string;
     refund_method: RefundMethod;
     reason: string;
     notes: string;
-}
+};
 
 const formatMoney = (amount: number) =>
     `${new Intl.NumberFormat('en-US', {
@@ -49,12 +51,15 @@ const formatMoney = (amount: number) =>
     }).format(amount)} MMK`;
 
 export default function Create({ sale }: { sale: Sale }) {
+    const [isCustomRefund, setIsCustomRefund] = useState(false);
+
     const { data, setData, post, processing, errors } = useForm<ReturnForm>({
         items: sale.items.map((item) => ({
             sale_item_id: item.id,
             quantity: 0,
             restock: true,
         })),
+        refund_amount: 0,
         refund_method: 'cash',
         reason: '',
         notes: '',
@@ -81,13 +86,30 @@ export default function Create({ sale }: { sale: Sale }) {
         updateLine(index, { quantity });
     };
 
-    const refundTotal = sale.items.reduce((sum, item, index) => {
+    const calculatedRefundTotal = sale.items.reduce((sum, item, index) => {
         const quantity = data.items[index]?.quantity ?? 0;
 
         return sum + quantity * item.unit_price;
     }, 0);
 
+    const selectedItemCount = data.items.reduce(
+        (sum, line) => sum + (line.quantity || 0),
+        0,
+    );
+
     const remainingRefundable = Math.max(sale.total - (sale.refunded_total || 0), 0);
+    const maxAllowedRefund = Math.min(remainingRefundable, sale.total);
+
+    useEffect(() => {
+        if (!isCustomRefund) {
+            setData('refund_amount', Math.min(calculatedRefundTotal, maxAllowedRefund));
+        }
+    }, [calculatedRefundTotal, maxAllowedRefund, isCustomRefund]);
+
+    const actualRefundAmount =
+        data.refund_amount === '' ? 0 : Number(data.refund_amount) || 0;
+    const refundDifference = calculatedRefundTotal - actualRefundAmount;
+
     const fullyReturned = sale.items.every((item) => item.returnable_qty === 0);
     const firstError = Object.values(errors)[0] as string | undefined;
 
@@ -181,15 +203,16 @@ export default function Create({ sale }: { sale: Sale }) {
                                 variant="outline"
                                 size="sm"
                                 disabled={fullyReturned}
-                                onClick={() =>
+                                onClick={() => {
+                                    setIsCustomRefund(false);
                                     setData(
                                         'items',
                                         sale.items.map((item, index) => ({
                                             ...data.items[index],
                                             quantity: item.returnable_qty,
                                         })),
-                                    )
-                                }
+                                    );
+                                }}
                                 className="h-7 text-xs rounded-lg cursor-pointer"
                             >
                                 Return All Available
@@ -357,25 +380,90 @@ export default function Create({ sale }: { sale: Sale }) {
                                 <div className="flex items-center justify-between text-xs text-muted-foreground">
                                     <span>Selected Items Count:</span>
                                     <span className="font-mono font-semibold text-foreground">
-                                        {data.items.reduce(
-                                            (sum, line) => sum + (line.quantity || 0),
-                                            0,
-                                        )}{' '}
-                                        units
+                                        {selectedItemCount} units
                                     </span>
                                 </div>
 
-                                <div className="flex items-center justify-between border-t border-border/60 pt-3">
-                                    <span className="text-sm font-bold text-foreground">
-                                        Total Refund Amount:
+                                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                                    <span>Original Items Value:</span>
+                                    <span className="font-mono font-semibold text-foreground">
+                                        {formatMoney(calculatedRefundTotal)}
                                     </span>
-                                    <span className="text-xl font-bold font-mono text-emerald-600 dark:text-emerald-400">
-                                        {formatMoney(refundTotal)}
-                                    </span>
+                                </div>
+
+                                <div className="space-y-2 border-t border-border/60 pt-3">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <Label htmlFor="refund_amount" className="text-xs font-bold text-foreground">
+                                            Actual Refund Amount (MMK)
+                                        </Label>
+                                        <div className="flex items-center gap-1">
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                disabled={calculatedRefundTotal <= 0}
+                                                onClick={() => {
+                                                    setIsCustomRefund(false);
+                                                    setData(
+                                                        'refund_amount',
+                                                        Math.min(calculatedRefundTotal, maxAllowedRefund),
+                                                    );
+                                                }}
+                                                className="h-6 px-2 text-[10px] font-bold rounded-md cursor-pointer"
+                                            >
+                                                100% Full
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                disabled={calculatedRefundTotal <= 0}
+                                                onClick={() => {
+                                                    setIsCustomRefund(true);
+                                                    const half = Math.round(
+                                                        Math.min(calculatedRefundTotal, maxAllowedRefund) / 2,
+                                                    );
+                                                    setData('refund_amount', half);
+                                                }}
+                                                className="h-6 px-2 text-[10px] font-bold rounded-md cursor-pointer text-amber-600 dark:text-amber-400 border-amber-500/30 hover:bg-amber-500/10"
+                                            >
+                                                50% Half
+                                            </Button>
+                                        </div>
+                                    </div>
+
+                                    <Input
+                                        id="refund_amount"
+                                        type="number"
+                                        min={0}
+                                        max={maxAllowedRefund}
+                                        step="1"
+                                        disabled={selectedItemCount === 0 || fullyReturned}
+                                        value={data.refund_amount}
+                                        onChange={(e) => {
+                                            setIsCustomRefund(true);
+                                            setData('refund_amount', e.target.value);
+                                        }}
+                                        className="h-11 rounded-xl font-mono text-lg font-bold text-right text-emerald-600 dark:text-emerald-400"
+                                    />
+
+                                    {Math.abs(refundDifference) > 0.01 && selectedItemCount > 0 && (
+                                        <div className="flex items-center justify-between text-[11px] rounded-lg bg-amber-500/10 border border-amber-500/20 px-2.5 py-1.5 text-amber-700 dark:text-amber-400">
+                                            <span>
+                                                {refundDifference > 0
+                                                    ? 'Partial / Adjusted Deduction:'
+                                                    : 'Extra over line value:'}
+                                            </span>
+                                            <span className="font-mono font-bold">
+                                                {refundDifference > 0 ? '-' : '+'}
+                                                {formatMoney(Math.abs(refundDifference))}
+                                            </span>
+                                        </div>
+                                    )}
                                 </div>
 
                                 <p className="text-[11px] text-muted-foreground leading-relaxed pt-1">
-                                    Refunds strictly match original invoice price. Restocked items are returned directly to their original FEFO inventory batches.
+                                    Defaults to original invoice price. You can adjust to 50% or custom amount (up to {formatMoney(maxAllowedRefund)}). Restocked items return to their original FEFO batches.
                                 </p>
                             </div>
 
@@ -383,7 +471,9 @@ export default function Create({ sale }: { sale: Sale }) {
                                 type="submit"
                                 disabled={
                                     processing ||
-                                    refundTotal <= 0 ||
+                                    selectedItemCount === 0 ||
+                                    actualRefundAmount < 0 ||
+                                    actualRefundAmount > maxAllowedRefund ||
                                     fullyReturned
                                 }
                                 className="w-full rounded-xl text-xs font-bold gap-2 cursor-pointer h-10"

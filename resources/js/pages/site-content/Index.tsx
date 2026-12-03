@@ -34,37 +34,33 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-interface PointItem {
-    text: string;
-}
-
-interface StatItem {
+type StatItem = {
     label: string;
     value: string;
-}
+};
 
-interface ValueItem {
+type ValueItem = {
     title: string;
     description: string;
-}
+};
 
-interface SiteContentsData {
-    about?: {
+type SiteContentForm = {
+    about: {
         badge: string;
         title: string;
         description: string;
     };
-    mission?: {
+    mission: {
         title: string;
         description: string;
         points: string[];
     };
-    vision?: {
+    vision: {
         title: string;
         description: string;
         points: string[];
     };
-    contact?: {
+    contact: {
         hotline: string;
         email: string;
         address: string;
@@ -72,9 +68,11 @@ interface SiteContentsData {
         emergency_hours: string;
         emergency_notice: string;
     };
-    stats?: StatItem[];
-    values?: ValueItem[];
-}
+    stats: StatItem[];
+    values: ValueItem[];
+};
+
+type SiteContentsData = Partial<SiteContentForm>;
 
 interface Props {
     contents: SiteContentsData;
@@ -83,7 +81,7 @@ interface Props {
 export default function SiteContentIndex({ contents }: Props) {
     const [activeTab, setActiveTab] = useState<'mission-vision' | 'about' | 'contact' | 'values' | 'stats'>('mission-vision');
 
-    const { data, setData, put, processing, errors } = useForm({
+    const { data, setData, put, processing, errors } = useForm<SiteContentForm>({
         about: {
             badge: contents.about?.badge || 'Dedicated Healthcare Partner',
             title: contents.about?.title || 'About HelixPharma',

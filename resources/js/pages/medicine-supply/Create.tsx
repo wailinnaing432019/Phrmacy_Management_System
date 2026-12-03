@@ -64,7 +64,7 @@ export default function Create({ medicines, suppliers }: { medicines: Medicine[]
                         <div>
                             <Label htmlFor="medicine_id">Medicine</Label>
                             <Select
-                                value={data.medicine_id}
+                                value={String(data.medicine_id)}
                                 onValueChange={(value) => setData('medicine_id', value)}
                             >
                                 <SelectTrigger id="medicine_id" className="w-full">
@@ -86,7 +86,7 @@ export default function Create({ medicines, suppliers }: { medicines: Medicine[]
                         <div>
                             <Label htmlFor="supplier_id">Supplier</Label>
                             <Select
-                                value={data.supplier_id}
+                                value={String(data.supplier_id)}
                                 onValueChange={(value) => setData('supplier_id', value)}
                             >
                                 <SelectTrigger id="supplier_id" className="w-full">

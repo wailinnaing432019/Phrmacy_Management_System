@@ -98,12 +98,12 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 export default function Index() {
-    const { orders, filters, flash, errors } = usePage().props as {
+    const { orders, filters, flash, errors } = usePage<{
         orders: OrderPagination;
         filters: { search?: string; status?: string; date?: string };
         flash?: { success?: string; error?: string };
         errors?: Record<string, string>;
-    };
+    }>().props;
 
     const [search, setSearch] = useState(filters?.search || '');
     const [status, setStatus] = useState(filters?.status || 'all');

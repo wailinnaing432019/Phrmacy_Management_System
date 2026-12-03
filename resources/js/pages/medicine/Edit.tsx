@@ -48,6 +48,7 @@ type PackagingUnitRow = {
 
 type Medicine = {
     id: number;
+    uuid?: string;
     name: string;
     category_id: number;
     description: string;

@@ -43,7 +43,7 @@ export default function SaleShow({ sale }: { sale: Sale }) {
         <AppLayout
             breadcrumbs={[
                 { title: 'Sales', href: '/cashier/sale' },
-                { title: `Invoice #${sale.invoice_no}` },
+                { title: `Invoice #${sale.invoice_no}`, href: '#' },
             ]}
         >
             <Head title={`Sale #${sale.invoice_no}`} />

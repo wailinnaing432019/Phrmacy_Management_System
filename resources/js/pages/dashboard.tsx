@@ -59,6 +59,8 @@ interface MedicineAlert {
     medicine_id: number;
     name: string;
     stock: number;
+    current_stock?: number;
+    detail?: string;
     status: 'Expired' | 'Near Expiry' | 'Low Stock' | string;
 }
 

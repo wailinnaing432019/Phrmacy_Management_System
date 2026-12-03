@@ -67,7 +67,18 @@ export default function Index({ paymentMethods }: PaymentMethodsProps) {
     const [previewQrModal, setPreviewQrModal] = useState<PaymentMethodItem | null>(null);
     const [qrFilePreview, setQrFilePreview] = useState<string | null>(null);
 
-    const form = useForm({
+    const form = useForm<{
+        name: string;
+        code: string;
+        type: 'cash' | 'digital' | 'card';
+        account_name: string;
+        account_number: string;
+        instructions: string;
+        is_active: boolean;
+        sort_order: number;
+        qr_image: File | null;
+        remove_qr: boolean;
+    }>({
         name: '',
         code: '',
         type: 'digital',
@@ -76,7 +87,7 @@ export default function Index({ paymentMethods }: PaymentMethodsProps) {
         instructions: '',
         is_active: true,
         sort_order: 0,
-        qr_image: null as File | null,
+        qr_image: null,
         remove_qr: false,
     });
 
@@ -413,7 +424,7 @@ export default function Index({ paymentMethods }: PaymentMethodsProps) {
                                 </Label>
                                 <Select
                                     value={form.data.type}
-                                    onValueChange={(val) => form.setData('type', val)}
+                                    onValueChange={(val: 'cash' | 'digital' | 'card') => form.setData('type', val)}
                                 >
                                     <SelectTrigger id="pm-type" className="text-xs">
                                         <SelectValue placeholder="Select type" />

@@ -5,7 +5,7 @@ import { router } from "@inertiajs/react";
 import { route } from "ziggy-js";
 import { Button } from "@/components/ui/button";
 
-export default function FilterBar({ currentMonth, currentYear }) {
+export default function FilterBar({ currentMonth, currentYear }: { currentMonth?: number; currentYear?: number }) {
     const today = new Date();
     const defaultMonthValue =
         currentYear && currentMonth

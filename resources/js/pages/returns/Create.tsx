@@ -122,7 +122,7 @@ export default function Create({ sale }: { sale: Sale }) {
         <AppLayout
             breadcrumbs={[
                 { title: 'Returns', href: '/returns' },
-                { title: `Return Invoice #${sale.invoice_no}` },
+                { title: `Return Invoice #${sale.invoice_no}`, href: '#' },
             ]}
         >
             <Head title={`Return items - ${sale.invoice_no}`} />

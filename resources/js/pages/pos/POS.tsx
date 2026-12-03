@@ -152,7 +152,11 @@ export default function POS() {
     //     `);
     //     win.document.close();
     // };
-    const handlePrint = (sale) => {
+    const handlePrint = (sale: {
+        invoice_no: string;
+        total: number;
+        items: { name: string; quantity: number; unit_price: number; subtotal: number }[];
+    }) => {
         const win = window.open('', '_blank');
         if (!win) return;
 
@@ -196,7 +200,8 @@ export default function POS() {
             {
                 preserveScroll: true,
                 onSuccess: (page) => {
-                    const saleId = page.props?.sale_id || page.props?.flash?.sale_id;
+                    const props = page.props as { sale_id?: number; flash?: { sale_id?: number } };
+                    const saleId = props.sale_id || props.flash?.sale_id;
                     toast.success('Sale completed!');
                     setCart([]);
                     setBarcode("");

@@ -2,9 +2,10 @@ import TextLink from '@/components/text-link';
 import { Head, usePage } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import CashierMenu from '@/layouts/cashier-menu';
+import { type SharedData } from '@/types';
 
 function ForbiddenContent() {
-    const { auth } = usePage().props;
+    const { auth } = usePage<SharedData>().props;
 
     return (
         <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-4 p-6">
@@ -28,7 +29,7 @@ function ForbiddenContent() {
 }
 
 export default function Forbidden() {
-    const { auth } = usePage().props;
+    const { auth } = usePage<SharedData>().props;
 
     if (auth?.user?.role === 'admin') {
         return (

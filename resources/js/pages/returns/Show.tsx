@@ -38,9 +38,9 @@ const formatMoney = (amount: number) =>
     }).format(amount)} MMK`;
 
 export default function Show({ saleReturn }: { saleReturn: SaleReturn }) {
-    const { auth } = usePage().props as {
+    const { auth } = usePage<{
         auth: { user: { role: string } };
-    };
+    }>().props;
 
     const saleUrl =
         auth.user.role === 'cashier'
@@ -51,7 +51,7 @@ export default function Show({ saleReturn }: { saleReturn: SaleReturn }) {
         <AppLayout
             breadcrumbs={[
                 { title: 'Returns', href: '/returns' },
-                { title: saleReturn.return_no },
+                { title: saleReturn.return_no, href: '#' },
             ]}
         >
             <Head title={`Return ${saleReturn.return_no}`} />

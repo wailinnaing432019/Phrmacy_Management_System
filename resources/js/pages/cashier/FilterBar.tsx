@@ -7,9 +7,8 @@ import { route } from "ziggy-js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
-import { format } from "date-fns";
 
-export default function FilterBar({ currentMonth, currentYear }) {
+export default function FilterBar({ currentMonth, currentYear }: { currentMonth?: number; currentYear?: number }) {
     const [month, setMonth] = useState(currentMonth ?? new Date().getMonth() + 1);
     const [year, setYear] = useState(currentYear ?? new Date().getFullYear());
     const [startDate, setStartDate] = useState('');
@@ -47,7 +46,7 @@ export default function FilterBar({ currentMonth, currentYear }) {
             {/* Year Filter */}
             <div>
                 <label className="block text-sm font-medium mb-1">Year</label>
-                <Input type="number" value={year} onChange={(e) => setYear(e.target.value)} />
+                <Input type="number" value={year} onChange={(e) => setYear(Number(e.target.value))} />
             </div>
 
             <Button onClick={applyMonthYearFilter}>Filter by Month</Button>

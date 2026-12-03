@@ -62,8 +62,12 @@ type SupplierForm = {
     address: string;
 };
 
-export default function Index({ suppliers }) {
-    const [editingSupplier, setEditingSupplier] = useState<SupplierForm & { id: number } | null>(null);
+type Supplier = SupplierForm & {
+    id: number;
+};
+
+export default function Index({ suppliers }: { suppliers: Supplier[] }) {
+    const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null);
     const {
         data: editData,
         setData: setEditData,
@@ -77,7 +81,7 @@ export default function Index({ suppliers }) {
         phone: '',
         address: ''
     });
-    const openEditDialog = (supplier) => {
+    const openEditDialog = (supplier: Supplier) => {
         setEditingSupplier(supplier);
         setEditData({
             name: supplier.name,

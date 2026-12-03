@@ -17,6 +17,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import AddStockForm from "./AddStockForm"
 export type Medicine = {
     id: number
+    uuid?: string
     name: string
     category: string
     description: string
@@ -29,7 +30,7 @@ export type Medicine = {
     updated_at: string
 }
 
-export const columns = () => {
+export const columns = (): ColumnDef<Medicine>[] => {
     const [openDialogId, setOpenDialogId] = useState<number | null>(null);
     return [
 

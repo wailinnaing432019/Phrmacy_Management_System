@@ -60,7 +60,7 @@ export default function Index({
         <AppLayout
             breadcrumbs={[
                 { title: 'Sales', href: '/sales' },
-                { title: 'Returns' },
+                { title: 'Returns', href: '/returns' },
             ]}
         >
             <Head title="Returns" />

@@ -67,7 +67,7 @@ export function DataTable<TData, TValue>({
             columnVisibility,
         },
     })
-    const { filters } = usePage().props as { filters: { search: string } };
+    const { filters } = usePage<{ filters?: { search?: string } }>().props;
     const [search, setSearch] = React.useState(filters?.search || '');
 
     return (

@@ -50,7 +50,7 @@ type MedicineSupplier = {
 };
 
 export default function Index() {
-    const { medicineSuppliers }: { medicineSuppliers: MedicineSupplier[] } = usePage().props;
+    const { medicineSuppliers } = usePage<{ medicineSuppliers: MedicineSupplier[] }>().props;
 
     const destroyHandle = (id: number) => {
         router.delete(route('medicine-supply.destroy', id));

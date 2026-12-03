@@ -14,7 +14,6 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 class ReportAnalyticsService
 {
@@ -408,10 +407,25 @@ class ReportAnalyticsService
 
         $lossRows = $lossRows->sortByDesc('date')->values();
 
-        // New stock purchased in period (helpful cashflow context for owners)
-        $stockPurchasedCost = (float) PurchasedItem::query()
+        // New stock purchased in period (helpful cashflow & buying context)
+        $purchases = PurchasedItem::query()
+            ->with('medicine')
             ->whereBetween('created_at', [$startDate, $endDate])
-            ->sum(DB::raw('qty * unit_price'));
+            ->orderByDesc('created_at')
+            ->get();
+
+        $purchaseRows = $purchases->map(fn (PurchasedItem $p) => [
+            'type' => 'Purchase (Stock Bought)',
+            'date' => $p->created_at?->format('Y-m-d') ?? '',
+            'reference' => "BATCH-{$p->id}",
+            'details' => ($p->medicine?->name ?? 'Medicine').($p->description ? " ({$p->description})" : ''),
+            'staff' => '-',
+            'qty' => (int) $p->qty,
+            'purchase_cost' => round((float) $p->qty * (float) $p->unit_price, 2),
+            'loss_amount' => 0.0,
+        ]);
+
+        $stockPurchasedCost = (float) $purchaseRows->sum('purchase_cost');
 
         // Aggregate Profit & Loss metrics
         $posRefunds = (float) $salesRows->sum('refunded_total');
@@ -469,6 +483,7 @@ class ReportAnalyticsService
             'payment_rows' => $paymentRows,
             'shift_rows' => $shiftRows,
             'loss_rows' => $lossRows,
+            'purchase_rows' => $purchaseRows,
         ];
     }
 

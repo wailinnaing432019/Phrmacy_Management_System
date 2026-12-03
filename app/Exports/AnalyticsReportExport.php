@@ -2,12 +2,9 @@
 
 namespace App\Exports;
 
-use App\Exports\Analytics\ItemProfitSheet;
-use App\Exports\Analytics\OnlineOrdersSheet;
-use App\Exports\Analytics\ProfitLossSummarySheet;
-use App\Exports\Analytics\ReturnsWasteSheet;
-use App\Exports\Analytics\SalesProfitSheet;
-use App\Exports\Analytics\ShiftsDrawerSheet;
+use App\Exports\Analytics\PurchasesAndLossesSheet;
+use App\Exports\Analytics\SimpleSalesProfitSheet;
+use App\Exports\Analytics\SimpleSummarySheet;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
 class AnalyticsReportExport implements WithMultipleSheets
@@ -18,19 +15,16 @@ class AnalyticsReportExport implements WithMultipleSheets
     public function __construct(private readonly array $data) {}
 
     /**
-     * Build an ordered, non-accountant-friendly multi-sheet Excel analytics workbook.
+     * Build a clean, 3-sheet Excel report focused on Sales, Purchases, Loss & Profit.
      *
      * @return array<int, object>
      */
     public function sheets(): array
     {
         return [
-            new ProfitLossSummarySheet($this->data),
-            new SalesProfitSheet($this->data),
-            new ItemProfitSheet($this->data),
-            new OnlineOrdersSheet($this->data),
-            new ShiftsDrawerSheet($this->data),
-            new ReturnsWasteSheet($this->data),
+            new SimpleSummarySheet($this->data),
+            new SimpleSalesProfitSheet($this->data),
+            new PurchasesAndLossesSheet($this->data),
         ];
     }
 }

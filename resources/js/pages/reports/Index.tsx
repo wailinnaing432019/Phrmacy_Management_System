@@ -382,233 +382,123 @@ export default function Index({
                     </CardContent>
                 </Card>
 
-                {/* Key Financial KPIs (6 Cards) */}
-                <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-6">
-                    {/* Gross Sales */}
-                    <Card className="rounded-2xl border-border/80 shadow-xs bg-gradient-to-br from-card to-card/60">
-                        <CardContent className="p-4 space-y-1.5">
-                            <div className="flex items-center justify-between text-muted-foreground">
-                                <span className="text-[11px] font-semibold uppercase tracking-wider">Gross Sales</span>
-                                <DollarSign className="size-4 text-primary" />
-                            </div>
-                            <div className="text-lg sm:text-xl font-black font-mono tracking-tight text-foreground">
-                                {summary.gross_sales.toLocaleString()}{' '}
-                                <span className="text-[10px] font-normal text-muted-foreground">MMK</span>
-                            </div>
-                            <div className="text-[11px] text-muted-foreground">
-                                {summary.total_orders} Invoices
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    {/* Net Sales */}
-                    <Card className="rounded-2xl border-primary/30 shadow-xs bg-primary/5">
+                {/* Core 4 Financial Summary Cards: Sales, Purchases, Loss, Profit */}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:gap-4">
+                    {/* 1. Sales */}
+                    <Card className="rounded-2xl border-primary/30 bg-primary/5 shadow-xs">
                         <CardContent className="p-4 space-y-1.5">
                             <div className="flex items-center justify-between text-primary">
-                                <span className="text-[11px] font-bold uppercase tracking-wider">Net Sales</span>
+                                <span className="text-[11px] font-bold uppercase tracking-wider">Total Sales (Net)</span>
                                 <TrendingUp className="size-4 text-primary" />
                             </div>
-                            <div className="text-lg sm:text-xl font-black font-mono tracking-tight text-primary">
-                                {summary.net_sales.toLocaleString()}{' '}
+                            <div className="text-xl sm:text-2xl font-black font-mono tracking-tight text-primary">
+                                {Math.round(profit_summary?.total_net_revenue ?? summary.net_sales).toLocaleString()}{' '}
                                 <span className="text-[10px] font-normal text-muted-foreground">MMK</span>
                             </div>
                             <div className="text-[11px] text-muted-foreground">
-                                After refunds deducted
+                                {summary.total_orders} POS bills
+                                {(profit_summary?.online_completed_sales ?? 0) > 0
+                                    ? ` + ${Math.round(profit_summary!.online_completed_sales).toLocaleString()} MMK online`
+                                    : ''}
                             </div>
                         </CardContent>
                     </Card>
 
-                    {/* Refunds Total */}
+                    {/* 2. Purchases */}
                     <Card className="rounded-2xl border-border/80 shadow-xs">
                         <CardContent className="p-4 space-y-1.5">
                             <div className="flex items-center justify-between text-muted-foreground">
-                                <span className="text-[11px] font-semibold uppercase tracking-wider">Refunds/Returns</span>
-                                <RotateCcw className="size-4 text-amber-500" />
+                                <span className="text-[11px] font-bold uppercase tracking-wider">Purchases (Stock Bought)</span>
+                                <Wallet className="size-4 text-blue-500" />
                             </div>
-                            <div className="text-lg sm:text-xl font-black font-mono tracking-tight text-amber-600 dark:text-amber-400">
-                                {summary.refunds_total.toLocaleString()}{' '}
+                            <div className="text-xl sm:text-2xl font-black font-mono tracking-tight text-foreground">
+                                {Math.round(profit_summary?.stock_purchased_cost ?? 0).toLocaleString()}{' '}
                                 <span className="text-[10px] font-normal text-muted-foreground">MMK</span>
                             </div>
                             <div className="text-[11px] text-muted-foreground">
-                                {summary.returns_count} Returns recorded
+                                Sold item cost: {Math.round(profit_summary?.total_cogs ?? 0).toLocaleString()} MMK
                             </div>
                         </CardContent>
                     </Card>
 
-                    {/* Average Order Value */}
-                    <Card className="rounded-2xl border-border/80 shadow-xs">
-                        <CardContent className="p-4 space-y-1.5">
-                            <div className="flex items-center justify-between text-muted-foreground">
-                                <span className="text-[11px] font-semibold uppercase tracking-wider">Avg Voucher</span>
-                                <Receipt className="size-4 text-blue-500" />
-                            </div>
-                            <div className="text-lg sm:text-xl font-black font-mono tracking-tight text-foreground">
-                                {Math.round(summary.average_order_value).toLocaleString()}{' '}
-                                <span className="text-[10px] font-normal text-muted-foreground">MMK</span>
-                            </div>
-                            <div className="text-[11px] text-muted-foreground">
-                                Per customer invoice
-                            </div>
-                        </CardContent>
-                    </Card>
+                    {/* 3. Loss (Refunds + Waste + Cash Short) */}
+                    {(() => {
+                        const cashShort = Math.max(0, -(profit_summary?.net_cash_discrepancy ?? summary.net_cash_discrepancy));
+                        const wasteLoss = profit_summary?.waste_loss ?? 0;
+                        const totalLoss = summary.refunds_total + wasteLoss + cashShort;
+                        return (
+                            <Card className="rounded-2xl border-amber-500/30 bg-amber-500/5 shadow-xs">
+                                <CardContent className="p-4 space-y-1.5">
+                                    <div className="flex items-center justify-between text-amber-700 dark:text-amber-400">
+                                        <span className="text-[11px] font-bold uppercase tracking-wider">Total Loss</span>
+                                        <RotateCcw className="size-4 text-amber-500" />
+                                    </div>
+                                    <div className="text-xl sm:text-2xl font-black font-mono tracking-tight text-amber-600 dark:text-amber-400">
+                                        {Math.round(totalLoss).toLocaleString()}{' '}
+                                        <span className="text-[10px] font-normal text-muted-foreground">MMK</span>
+                                    </div>
+                                    <div className="text-[11px] text-muted-foreground">
+                                        Refunds {Math.round(summary.refunds_total).toLocaleString()} · Waste {Math.round(wasteLoss).toLocaleString()}
+                                        {cashShort > 0 ? ` · Short ${Math.round(cashShort).toLocaleString()}` : ''}
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        );
+                    })()}
 
-                    {/* Items Sold */}
-                    <Card className="rounded-2xl border-border/80 shadow-xs">
-                        <CardContent className="p-4 space-y-1.5">
-                            <div className="flex items-center justify-between text-muted-foreground">
-                                <span className="text-[11px] font-semibold uppercase tracking-wider">Units Sold</span>
-                                <Package className="size-4 text-indigo-500" />
-                            </div>
-                            <div className="text-lg sm:text-xl font-black font-mono tracking-tight text-foreground">
-                                {summary.items_sold_count.toLocaleString()}{' '}
-                                <span className="text-[10px] font-normal text-muted-foreground">Units</span>
-                            </div>
-                            <div className="text-[11px] text-muted-foreground">
-                                Total medicine units
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    {/* Shift Discrepancy */}
-                    <Card
-                        className={`rounded-2xl shadow-xs ${
-                            summary.net_cash_discrepancy === 0
-                                ? 'border-emerald-500/30 bg-emerald-500/5'
-                                : summary.net_cash_discrepancy > 0
-                                ? 'border-amber-500/30 bg-amber-500/5'
-                                : 'border-destructive/30 bg-destructive/5'
-                        }`}
-                    >
-                        <CardContent className="p-4 space-y-1.5">
-                            <div className="flex items-center justify-between text-muted-foreground">
-                                <span className="text-[11px] font-semibold uppercase tracking-wider">Shift Over/Short</span>
-                                {summary.net_cash_discrepancy === 0 ? (
-                                    <CheckCircle2 className="size-4 text-emerald-500" />
-                                ) : summary.net_cash_discrepancy > 0 ? (
-                                    <ArrowUpRight className="size-4 text-amber-500" />
-                                ) : (
-                                    <ArrowDownRight className="size-4 text-destructive" />
-                                )}
-                            </div>
-                            <div
-                                className={`text-lg sm:text-xl font-black font-mono tracking-tight ${
-                                    summary.net_cash_discrepancy === 0
-                                        ? 'text-emerald-600 dark:text-emerald-400'
-                                        : summary.net_cash_discrepancy > 0
-                                        ? 'text-amber-600 dark:text-amber-400'
-                                        : 'text-destructive'
+                    {/* 4. Net Profit / (Loss) */}
+                    {(() => {
+                        const netProfit = profit_summary?.net_profit ?? 0;
+                        const isProfit = netProfit >= 0;
+                        return (
+                            <Card
+                                className={`rounded-2xl shadow-xs ${
+                                    isProfit
+                                        ? 'border-emerald-500/40 bg-emerald-500/10'
+                                        : 'border-destructive/40 bg-destructive/10'
                                 }`}
                             >
-                                {summary.net_cash_discrepancy > 0 ? '+' : ''}
-                                {summary.net_cash_discrepancy.toLocaleString()}{' '}
-                                <span className="text-[10px] font-normal text-muted-foreground">MMK</span>
-                            </div>
-                            <div className="text-[11px] text-muted-foreground">
-                                {summary.total_shifts} Shifts Audit
-                            </div>
-                        </CardContent>
-                    </Card>
-                </div>
-
-                {/* Simple Profit & Loss Overview (Non-Accountant Friendly) */}
-                {profit_summary && (
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                        <Card className="rounded-2xl border-border/80 shadow-xs">
-                            <CardContent className="p-4 space-y-1.5">
-                                <div className="flex items-center justify-between text-muted-foreground">
-                                    <span className="text-[11px] font-semibold uppercase tracking-wider">Medicine Cost (COGS)</span>
-                                    <Wallet className="size-4 text-slate-500" />
-                                </div>
-                                <div className="text-lg sm:text-xl font-black font-mono tracking-tight text-foreground">
-                                    {Math.round(profit_summary.total_cogs).toLocaleString()}{' '}
-                                    <span className="text-[10px] font-normal text-muted-foreground">MMK</span>
-                                </div>
-                                <div className="text-[11px] text-muted-foreground">
-                                    Supplier cost of medicines sold
-                                </div>
-                            </CardContent>
-                        </Card>
-
-                        <Card className="rounded-2xl border-teal-500/30 bg-teal-500/5 shadow-xs">
-                            <CardContent className="p-4 space-y-1.5">
-                                <div className="flex items-center justify-between text-teal-700 dark:text-teal-400">
-                                    <span className="text-[11px] font-bold uppercase tracking-wider">Gross Profit</span>
-                                    <TrendingUp className="size-4 text-teal-600 dark:text-teal-400" />
-                                </div>
-                                <div className="text-lg sm:text-xl font-black font-mono tracking-tight text-teal-700 dark:text-teal-400">
-                                    {profit_summary.gross_profit > 0 ? '+' : ''}
-                                    {Math.round(profit_summary.gross_profit).toLocaleString()}{' '}
-                                    <span className="text-[10px] font-normal text-muted-foreground">MMK</span>
-                                </div>
-                                <div className="text-[11px] text-muted-foreground">
-                                    Margin: {profit_summary.gross_margin_pct.toFixed(1)}% (incl. {Math.round(profit_summary.online_completed_sales).toLocaleString()} MMK online)
-                                </div>
-                            </CardContent>
-                        </Card>
-
-                        <Card className="rounded-2xl border-amber-500/30 bg-amber-500/5 shadow-xs">
-                            <CardContent className="p-4 space-y-1.5">
-                                <div className="flex items-center justify-between text-amber-700 dark:text-amber-400">
-                                    <span className="text-[11px] font-semibold uppercase tracking-wider">Expired / Waste Loss</span>
-                                    <AlertCircle className="size-4 text-amber-500" />
-                                </div>
-                                <div className="text-lg sm:text-xl font-black font-mono tracking-tight text-amber-600 dark:text-amber-400">
-                                    {Math.round(profit_summary.waste_loss).toLocaleString()}{' '}
-                                    <span className="text-[10px] font-normal text-muted-foreground">MMK</span>
-                                </div>
-                                <div className="text-[11px] text-muted-foreground">
-                                    Stock written off (expired/damaged)
-                                </div>
-                            </CardContent>
-                        </Card>
-
-                        <Card
-                            className={`rounded-2xl shadow-xs ${
-                                profit_summary.net_profit >= 0
-                                    ? 'border-emerald-500/40 bg-emerald-500/10'
-                                    : 'border-destructive/40 bg-destructive/10'
-                            }`}
-                        >
-                            <CardContent className="p-4 space-y-1.5">
-                                <div className="flex items-center justify-between">
-                                    <span
-                                        className={`text-[11px] font-bold uppercase tracking-wider ${
-                                            profit_summary.net_profit >= 0
+                                <CardContent className="p-4 space-y-1.5">
+                                    <div className="flex items-center justify-between">
+                                        <span
+                                            className={`text-[11px] font-bold uppercase tracking-wider ${
+                                                isProfit
+                                                    ? 'text-emerald-700 dark:text-emerald-400'
+                                                    : 'text-destructive'
+                                            }`}
+                                        >
+                                            Net Profit / (Loss)
+                                        </span>
+                                        <Badge
+                                            variant="outline"
+                                            className={`text-[10px] font-bold ${
+                                                isProfit
+                                                    ? 'border-emerald-500/40 text-emerald-700 dark:text-emerald-400'
+                                                    : 'border-destructive/40 text-destructive'
+                                            }`}
+                                        >
+                                            {isProfit ? 'PROFIT' : 'LOSS'}
+                                        </Badge>
+                                    </div>
+                                    <div
+                                        className={`text-xl sm:text-2xl font-black font-mono tracking-tight ${
+                                            isProfit
                                                 ? 'text-emerald-700 dark:text-emerald-400'
                                                 : 'text-destructive'
                                         }`}
                                     >
-                                        Net Profit / (Loss)
-                                    </span>
-                                    <Badge
-                                        variant="outline"
-                                        className={`text-[10px] font-bold ${
-                                            profit_summary.net_profit >= 0
-                                                ? 'border-emerald-500/40 text-emerald-700 dark:text-emerald-400'
-                                                : 'border-destructive/40 text-destructive'
-                                        }`}
-                                    >
-                                        {profit_summary.net_profit >= 0 ? 'PROFIT' : 'LOSS'}
-                                    </Badge>
-                                </div>
-                                <div
-                                    className={`text-lg sm:text-xl font-black font-mono tracking-tight ${
-                                        profit_summary.net_profit >= 0
-                                            ? 'text-emerald-700 dark:text-emerald-400'
-                                            : 'text-destructive'
-                                    }`}
-                                >
-                                    {profit_summary.net_profit > 0 ? '+' : ''}
-                                    {Math.round(profit_summary.net_profit).toLocaleString()}{' '}
-                                    <span className="text-[10px] font-normal text-muted-foreground">MMK</span>
-                                </div>
-                                <div className="text-[11px] text-muted-foreground">
-                                    Net margin {profit_summary.net_margin_pct.toFixed(1)}% after waste &amp; drawer audit
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </div>
-                )}
+                                        {netProfit > 0 ? '+' : ''}
+                                        {Math.round(netProfit).toLocaleString()}{' '}
+                                        <span className="text-[10px] font-normal text-muted-foreground">MMK</span>
+                                    </div>
+                                    <div className="text-[11px] text-muted-foreground">
+                                        Margin {(profit_summary?.net_margin_pct ?? 0).toFixed(1)}% (Sales − Cost − Waste)
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        );
+                    })()}
+                </div>
 
                 {/* Tab Navigation */}
                 <div className="flex flex-wrap items-center gap-1.5 border-b border-border/60 pb-2 print:hidden">

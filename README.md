@@ -1,12 +1,12 @@
-# MediStock
+# HelixPharma — Pharmacy Management, POS & E-Commerce API
 
-![Laravel](https://img.shields.io/badge/Laravel-12-red)
-![PHP](https://img.shields.io/badge/PHP-8.2+-blue)
-![React](https://img.shields.io/badge/React-19-61dafb)
-![Inertia](https://img.shields.io/badge/Inertia.js-v2-black)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178c6)
-![Tailwind](https://img.shields.io/badge/Tailwind_CSS-v4-38bdf8)
-![Vite](https://img.shields.io/badge/Vite-Build-646cff)
+![Laravel](https://img.shields.io/badge/Laravel-12-FF2D20)
+![PHP](https://img.shields.io/badge/PHP-8.2+-777BB4)
+![React](https://img.shields.io/badge/React-19-61DAFB)
+![Inertia](https://img.shields.io/badge/Inertia.js-v2-9553E9)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6)
+![Tailwind](https://img.shields.io/badge/Tailwind_CSS-v4-38BDF8)
+![Database](https://img.shields.io/badge/MySQL%20%7C%20TiDB%20%7C%20PostgreSQL-supported-4479A1)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
 ## Table of Contents
@@ -15,231 +15,295 @@
 - [Key Features](#key-features)
 - [Tech Stack](#tech-stack)
 - [Roles & Access Control](#roles--access-control)
-- [Screenshots](#screenshots)
-- [Project Structure](#project-structure)
+- [Showcase Demo Seeder & Credentials](#showcase-demo-seeder--credentials)
 - [Database Schema](#database-schema)
-- [Installation & Setup](#installation--setup)
-- [Configuration](#configuration)
-- [Testing](#testing)
+- [Project Structure](#project-structure)
+- [Installation & Local Setup](#installation--local-setup)
+- [Database Configuration (MySQL, TiDB Cloud, PostgreSQL)](#database-configuration-mysql-tidb-cloud-postgresql)
+- [Deployment (Docker / Render)](#deployment-docker--render)
+- [API Endpoints (Storefront v1)](#api-endpoints-storefront-v1)
+- [Screenshots](#screenshots)
+- [Testing & Code Formatting](#testing--code-formatting)
 - [License](#license)
+
+---
 
 ## Overview
 
-MediStock is a complete pharmacy / medical supply management system. It combines a back-office admin panel (inventory, purchasing, sales, orders, users), a cashier point-of-sale terminal, and a public customer storefront with online ordering. Inventory is tracked using expiry-aware FEFO batch deduction, automatic Code-128 barcodes, and printable barcode labels. Analytics dashboards give staff real-time visibility into sales, purchases, revenue, and stock alerts.
+**HelixPharma** is a full-stack pharmacy operations, inventory, and point-of-sale (POS) platform built with **Laravel 12**, **Inertia.js v2**, **React 19**, and **TypeScript**. It separates **Back-Office Administration**, **Cashier POS Terminals**, and a **Customer Storefront API (`/api/v1`)** consumed by the decoupled frontend (`pharmacy-client-fe`).
+
+Core operational design focuses on real-world pharmacy workflows in Myanmar:
+- **Expiry-aware FEFO inventory** (First-Expiry-First-Out batch deduction; expired batches are never sold).
+- **Hardware barcode scanner gun optimization** (auto-focus fast scan at POS, rapid burst overwrite on rescan in medicine forms, Code-128 sticker sheets 5-per-row A4 PDF).
+- **Cashier Shift & Drawer Reconciliation** with opening cash floats, cash in/out logs, and printable **80mm Thermal Z-Reports** (for cashiers) or **A4 Shift Audit Reports** (for admins).
+- **Multi-channel & Split Payments** (Cash, KBZPay, WavePay, AYA Pay, CB Pay) with on-screen QR modals and transaction reference tracking.
+
+---
 
 ## Key Features
 
-- **Admin analytics dashboard** — KPI cards (Sales Today, Purchases Today, Total Revenue, Total Cost), daily sales line chart, Top 5 Medicines bar chart, and an alerts table.
-- **Medicine inventory management** — full CRUD, categories, suppliers, and restocking via purchase batches with manufacture/expiry dates.
-- **Auto-generated Code-128 barcodes** — per-medicine barcode plus a `/barcode/{code}` PNG route and printable PDF barcode labels.
-- **FEFO inventory with expiry awareness** — first-expiry-first-out batch deduction from `purchased_items` (expired batches are never sold), an append-only `stock_movements` ledger, and exact batch-level restoration on cancellation or refund. Storefront listings, product pages, and POS lookups only expose non-expired sellable stock.
-- **Medicine alerts** — Low Stock, Expired, and Near Expiry (within 30 days) notifications.
-- **Shop sales & online orders** — manage shop sales (CSV/PDF export, shop vs online filter) and online orders. Checkout reserves stock for 24 hours (configurable); completion keeps the hold, while cancellation or expiry restores the exact batches and sends invoices.
-- **Returns & refunds** — partial, per-line returns on shop sales; restock into the exact original batch by default (opt out for damaged goods); server-priced refunds; printable credit notes; and `RET-YYYY-NNNNNN` numbering.
-- **Cashier POS** — camera/QR barcode scanner + manual entry, cart, received/refund amounts, and invoice generation.
-- **Customer storefront** — product browsing with search, category filter, and sorting (price low-high/high-low, top-selling, new-arrivals), product detail, cart (localStorage), and checkout.
-- **Payments & invoices** — PDF invoices (DomPDF), Maatwebsite/Excel CSV/PDF export, and invoice emails via Laravel Mail.
-- **Authentication** — Laravel Breeze-style auth, Google OAuth via Socialite, and a custom `role` middleware enforcing `users.role` access.
+### Back-Office Management (Admin)
+- **Operational Analytics Dashboard**: Date range presets (`Today`, `Yesterday`, `This Week`, `This Month`, `Last Month`, `Custom Range`), CSV/Excel export (`/dashboard/export`), Live Active Shift monitor, Payment Channel split, Daily Sales Velocity chart, Top 5 Medicines, and real-time **Inventory Alerts & Expiry Watchlist** (matching true sellable stock).
+- **Medicine Inventory & Multi-Pack Units**:
+  - Full CRUD with UUID routing, category & supplier linking, and manufacturer barcode auto-overwrite on rescan.
+  - **Multi-Pack Conversion (`medicine_units`)**: Sell by base unit (`Tablet`, `Capsule`, `Bottle`) or multi-pack (`Strip = 10`, `Box = 100`) with independent pricing and barcodes.
+  - Post-creation confirmation dialog prompting whether to print Code-128 barcode stickers and in what quantity (5 stickers per row, full-width A4 PDF).
+- **Batch Management, Expiry & Waste Write-Off (`/inventory/expiry`)**:
+  - Track `mfd_date` and `exp_date` per purchase batch (`purchased_items`).
+  - Edit batches with live available-stock recalculation, or write off expired/damaged/lost inventory (`stock_movements` waste entries).
+- **Payment Methods & Storefront CMS**:
+  - Manage active payment channels, account numbers, instructions, and QR code images (`/payment-methods`).
+  - Manage storefront About, Mission, Vision, Contact, Stats, and Core Values content (`/site-content`).
+- **Financial & Audit Reports (`/reports`)**: Period & per-cashier filtering, daily sales trends, cashier shift discrepancy summaries, top/slow-moving medicines, returns by reason, CSV export, and A4 print stylesheet.
+- **Online Order Management (`/orders`)**: Manage storefront orders (`pending`, `completed`, `cancelled`), 24-hour stock reservation holds, automatic expiry release (`orders:release-expired`), and A4 PDF invoices.
+- **Admin Isolation**: Admins manage inventory, users, shifts, and reports without accessing the cashier POS terminal (`/cashier/pos` is restricted to `cashier` role).
+
+### Cashier POS & Shift Operations
+- **Fast Barcode-Gun POS (`/cashier/pos`)**:
+  - Auto-focused fast-scan bar supporting USB/wireless barcode scanner guns and manual lookup (`/cashier/pos/lookup/{barcode}`), resolving both base barcodes and multi-pack unit barcodes.
+  - **Quick Small-Change Substitute Bar**: One-click buttons for `100`–`500 MMK` counter items (lozenges, prep pads, plasters, masks) to resolve missing small change cleanly with full stock tracking.
+  - **FEFO Batch Indicator & Pack Switcher**: Live display of earliest-expiry FEFO batch and available sellable units; switch between base unit and strips/boxes per cart line.
+  - **Single & Split Payments with On-Screen QR**: Split bills across Cash + Digital Wallets with `Fill Rem`, per-line **QR Code Modal** previews, and transaction reference capture.
+- **Shift Lifecycle & Reconciliation (`/cashier/shifts`)**:
+  - Mandatory Open Shift modal with starting cash float.
+  - Record `Cash In` / `Cash Out` drawer adjustments during shift.
+  - Logout guard prompts cashiers with an active shift to **Close Shift First** (`/cashier/shifts/{uuid}?close=1`), opening the drawer reconciliation modal directly without forcing an unwanted print dialog; cashiers can choose **Close Shift** or **Close & Print Z-Report**.
+- **Returns & Refunds (`/returns`)**:
+  - Partial per-line returns from completed invoices with batch-level restocking (or opt-out for damaged/opened goods).
+  - **Editable Refund Amount** with `100% Full` and `50% Half` presets (capped by remaining refundable balance), adjustment tracking, and printable A4 PDF credit notes (`/returns/{saleReturn}/pdf`).
+- **Responsive Dark & Light Theme**: Semantic Tailwind v4 color tokens and a responsive mobile navigation dropdown on narrow viewports.
+
+---
 
 ## Tech Stack
 
 | Layer | Technology |
 | --- | --- |
-| Backend | Laravel 12, PHP ^8.2 |
-| Database | MySQL 8 (utf8mb4), Eloquent ORM |
-| Frontend | Inertia.js v2 + React 19 + TypeScript + Vite |
-| Styling | Tailwind CSS v4 + shadcn/ui (Radix UI) + lucide-react |
+| Backend | Laravel 12, PHP 8.2+ |
+| Databases Supported | MySQL 8, TiDB Cloud Serverless (TLS/SSL), PostgreSQL (`pgsql`) |
+| Frontend (Staff Portal) | Inertia.js v2, React 19, TypeScript, Tailwind CSS v4, shadcn/ui (Radix UI), Lucide Icons |
 | Charts | Recharts |
-| Barcodes | picqer/php-barcode-generator (Code 128) + `/barcode/{code}` PNG route |
-| PDF | barryvdh/laravel-dompdf (invoices + printable barcode labels) |
-| Export | maatwebsite/excel (CSV/PDF) |
-| Auth | Laravel Breeze + Laravel Socialite (Google OAuth) + custom `RoleMiddleware` |
-| Utilities | Ziggy, framer-motion, sonner, react-qr-barcode-scanner, Mail |
+| Barcodes & PDF | `picqer/php-barcode-generator` (Code 128), `barryvdh/laravel-dompdf` |
+| Exports & Auth | `maatwebsite/excel`, Laravel Breeze, Laravel Sanctum, Laravel Socialite (Google OAuth), Spatie Activitylog |
+| Storefront API | RESTful `/api/v1/*` with Sanctum stateful SPA cookies + token support |
 
-> Backend layout (controllers → services → repositories → resources) is documented in
-> [`docs/architecture.md`](docs/architecture.md).
+> Backend layering (`Controllers → Services → Repositories → Resources`) is documented in [`docs/architecture.md`](docs/architecture.md).
+
+---
 
 ## Roles & Access Control
 
-The `users.role` column controls access via a custom `RoleMiddleware` (`admin` | `cashier` | `user`).
+Staff and storefront customers use separate tables and authentication guards:
+- **Staff (`users` table, `web` guard)** — `role` is enforced by `RoleMiddleware` (`admin` or `cashier`):
+  - **Admin**: Full back-office management (dashboard, medicines, batches, expiry watchlist, categories, suppliers, payment methods, site content, orders, sales, returns, shifts audit + A4 reports, financial reports, staff users). Blocked from `/cashier/pos`.
+  - **Cashier**: POS terminal (`/cashier/pos`), cashier dashboard, own sale records & receipts (`/cashier/sale`), shift management & 80mm Z-Reports (`/cashier/shifts`), and returns/refunds (`/returns`).
+- **Customers (`customers` table, `customer` / `sanctum` guard)** — Storefront registration, login, catalog browsing, cart checkout, and order history via `/api/v1/*`.
 
-| Role | Capabilities |
-| --- | --- |
-| **Admin** | Dashboard analytics; Medicines CRUD + restock (purchase batches with mfd/exp dates); Categories, Suppliers, Medicine-Supplier preferred-supplier links; Shop Sales list/show with CSV/PDF export (shop vs online source filter); Online Orders management with status updates (pending/completed/cancelled) that reserve, keep, or restore stock and email invoices; Shop-sale returns/refunds with credit notes; Users management; Invoice preview/download PDF; Print barcode PDF labels. |
-| **Cashier** | Cashier POS (camera/QR barcode scanner + manual code, cart, received/refund amount, complete sale → opens invoice); Cashier dashboard (same analytics); Sales list + own sale detail/invoice; Shop-sale returns/refunds. |
-| **Customer** | Public storefront home/products (search, category filter, sort: price low-high/high-low/top-selling/new-arrivals); product detail; cart (localStorage) + checkout (name/email/phone/address/payment method/transaction id); My Orders; login/register (incl. Google OAuth); contact form. |
+---
 
-## Screenshots
+## Showcase Demo Seeder & Credentials
 
-### Admin
+Running the default seeder (`DatabaseSeeder` → [`DemoShowcaseSeeder.php`](database/seeders/DemoShowcaseSeeder.php)) populates a complete, idempotent showcase dataset (safe to run under `composer install --no-dev` without Faker):
 
-![Admin Analytics Dashboard](screenshots/dashboard.png)
-The admin dashboard presents KPI cards (Sales Today, Purchases Today, Total Revenue, Total Cost) in MMK, a daily sales line chart, a Top 5 Medicines bar chart, and a Medicine Alerts table highlighting Low Stock, Expired, and Near Expiry items.
+- **Staff & Customer Accounts** (password for all demo accounts: `password`):
+  - **Admin (Super Admin):** `admin@helixpharma.com`
+  - **Cashier 1 (with an active open shift today):** `cashier@helixpharma.com`
+  - **Cashier 2 (no active shift; demonstrates Open Shift flow):** `cashier2@helixpharma.com`
+  - **Storefront Customers:** `customer@helixpharma.com`, `minthant@example.com`
+- **Catalog & Alerts**: 8 categories, 4 suppliers, and **21 medicines** including multi-pack units, **Low Stock**, **Out of Stock**, **Near Expiry**, **Expired** batches, and **5 small-change items (`100`–`500 MMK`)**.
+- **Operations Data**: Closed shifts + 1 active shift with drawer movements, multi-channel & split POS sales across last month/this month/today, 2 sale returns, 3 storefront orders, reconciled `stock_movements`, and `sequences`.
 
-![Medicine Inventory](screenshots/medicines.png)
-The medicine inventory table lists medicines with stock levels, categories, prices, status badges, and quick actions to edit, restock, and print barcodes. Search, category filter, and sort controls are provided above the table.
-
-![Add / Restock Medicine](screenshots/add-medicine.png)
-The add/restock medicine form collects name, category, description, selling and purchase prices, initial quantity, stock limit, manufacture and expiry dates, image upload, and shows the auto-generated Code-128 barcode before saving.
-
-![Shop Sales](screenshots/sales.png)
-The sales screen lists shop and online transactions with invoice numbers, cashier names, totals, and dates. It supports shop/online source filtering, month/year and date ranges, and CSV/PDF export. Clicking a row opens a detailed invoice view.
-
-![Online Orders](screenshots/orders.png)
-The online order management screen lets staff search and filter orders, update statuses (pending, completed, cancelled), see reservation hold expiry, and preview/download invoice PDFs. Checkout reserves stock immediately; cancellation or reservation expiry returns it to the exact batches.
-
-### Cashier
-
-![Cashier POS](screenshots/pos.png)
-The cashier point-of-sale terminal supports camera-based QR/barcode scanning and manual code entry, a live cart with quantity controls, automatic refund calculation, and sale completion that opens an invoice.
-
-### Customer Storefront
-
-![Customer Storefront](screenshots/storefront.png)
-The public storefront displays a hero/banner area, category navigation, and a responsive grid of product cards with images, prices, and Add to Cart actions. Search and filter controls allow customers to find medicines quickly.
-
-![Product Detail](screenshots/product-detail.png)
-The product detail page shows medicine information, quantity selector, and an Add to Cart button. A cart panel/checkout area collects customer shipping details, payment method, and transaction id for online orders.
-
-![Printable Barcode Labels](screenshots/barcodes.png)
-The printable barcode label sheet displays Code-128 barcodes and medicine names in an A4 grid layout for physical inventory tagging.
-
-## Project Structure
-
+```bash
+php artisan db:seed
 ```
-medical-supply-store/
-├── app/
-│   ├── Http/
-│   │   ├── Controllers/        # Admin, Cashier, Customer, Barcode, Invoice controllers
-│   │   ├── Middleware/         # RoleMiddleware (role-based access)
-│   ├── Models/                 # User, Medicine, Category, Supplier, Sale, Order, PurchasedItem, ...
-├── database/
-│   ├── migrations/             # Schema migrations (users, medicines, purchases, sales, orders, ...)
-│   ├── seeders/                # DatabaseSeeder.php (roles assigned manually)
-├── resources/
-│   ├── js/
-│   │   ├── pages/              # Inertia/React pages (admin, cashier, storefront)
-│   │   ├── views/              # PDF/invoice/email Blade templates
-├── routes/
-│   ├── web.php                 # Web + Inertia + /barcode/{code} routes
-│   ├── auth.php                # Auth + Socialite (Google) routes
-├── screenshots/                # UI screenshots (PNG)
-└── README.md
-```
+
+*(To create a clean production admin without demo data, use `php artisan app:create-admin` instead of `DemoShowcaseSeeder`.)*
+
+---
 
 ## Database Schema
 
 | Table | Purpose |
 | --- | --- |
-| `users` | Staff (admin/cashier) and customers; includes the `role` column. |
-| `categories` | Medicine categories. |
-| `suppliers` | Medicine suppliers. |
-| `medicines` | Medicines: name, category_id, price, qty, stock_limit, status, image, medicine_barcode. |
-| `purchased_items` | Purchase batches: medicine_id, qty, sold_qty, unit_price, mfd_date, exp_date. |
-| `sales` | Shop sales: invoice_no, sale_by, total, refunded_total, received, refund. |
-| `sale_items` | Items within a shop sale, linked to the batch they came from; tracks `returned_qty`. |
-| `orders` | Online orders: user_id, order_no, total, status, reservation hold fields (`reserved_at`, `reservation_expires_at`, `cancelled_at`, `cancellation_reason`), contact fields, payment_method, transaction_id. |
-| `order_items` | Items within an online order. |
-| `order_item_stocks` | Batch allocations held by pending/completed orders, used to restore the exact batches on cancellation or expiry. |
-| `sale_returns` | Shop-sale returns: return_no, sale_id, processed_by, total, refund_method, reason. |
-| `sale_return_items` | Returned lines: original sale_item, batch, quantity, refund, and whether it was restocked. |
-| `stock_movements` | Append-only ledger of every stock change (purchase, sale, order, cancellation, return, adjustment) with balance after. |
-| `sequences` | Per-year counters for invoice (`INV-YYYY-NNNNNN`), order (`ORD-YYYY-NNNNNN`), and return (`RET-YYYY-NNNNNN`) numbers. |
-| `medicine_supplier` | Preferred-supplier links between medicines and suppliers. |
+| `users` | Staff accounts (`admin`, `cashier`, `is_super_admin`, `email_verified_at`). |
+| `customers` | Storefront customer accounts (`customer` auth guard & Sanctum). |
+| `categories` | Medicine categories (including `trending` flag for storefront). |
+| `suppliers`, `medicine_suppliers` | Pharmaceutical suppliers and preferred-supplier unit pricing. |
+| `medicines` | Core catalog (`uuid`, `name`, `base_unit`, `selling_price`, `qty`, `stock_limit`, `medicine_barcode`, `status`). |
+| `medicine_units` | Multi-pack definitions (`unit_name`, `conversion_factor`, `selling_price`, `barcode`). |
+| `purchased_items` | Batch ledger (`qty`, `sold_qty`, `unit_price`, `mfd_date`, `exp_date`). |
+| `cashier_shifts`, `cashier_shift_movements` | Register shifts (`uuid`, `shift_number`, float, expected/actual cash, discrepancy) & `cash_in`/`cash_out` logs. |
+| `payment_methods` | Configurable POS payment channels (Cash, KBZPay, WavePay, AYA Pay, CB Pay) with QR images. |
+| `sales`, `sale_items`, `sale_payments` | POS invoices (`INVC-YYYY-MMDDNN`), FEFO batch links, packaging units, and split payment records. |
+| `sale_returns`, `sale_return_items` | Credit notes (`RET-YYYY-MMDDNN`), editable refund totals, and batch restock tracking. |
+| `orders`, `order_items`, `order_item_stocks` | Online customer orders (`ORD-YYYY-NNNNNN`) with 24-hour reservation holds and batch restore links. |
+| `stock_movements` | Append-only audit ledger (`purchase`, `sale`, `order`, `order_reserved`, `order_cancelled`, `order_expired`, `sale_returned`, `adjustment`, `waste`). |
+| `sequences` | Atomic per-day/per-year counters for invoices, orders, returns, and shifts. |
+| `site_contents` | Key-value JSON store for storefront CMS sections. |
 
-**FEFO / batch note:** Inventory is deducted from the earliest-expiring non-expired batch. Prices are always read from the database, never from the request. `medicines.qty` is the physical cached aggregate recomputed from `purchased_items` inside the same transaction that writes the movement. Storefront pages, POS lookups, and medicine listings expose a computed **sellable** quantity that only counts non-expired batches; the admin medicine list shows both physical and sellable stock. Expired batches (by `exp_date`) are never sold. Online checkout reserves stock immediately and records the batch allocations in `order_item_stocks`; cancelling an order restores those exact batches, while the scheduler releases expired holds and marks the order cancelled. Returns restore the exact batch recorded on the original sale line, and refunds use the price recorded on that line.
+---
 
-## Installation & Setup
+## Installation & Local Setup
 
 ```bash
-# 1. Copy environment configuration
+# 1. Copy environment file
 cp .env.example .env
 
-# 2. Install PHP dependencies
+# 2. Install dependencies
 composer install
-
-# 3. Install JS dependencies
 npm install
 
-# 4. Generate application key
+# 3. Generate application key & storage symlink
 php artisan key:generate
-
-# 5. Create the database and run migrations
-#    (MySQL is required in production; SQLite is not supported for multi-till use)
-mysql -u root -e "CREATE DATABASE IF NOT EXISTS pharmacy_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-php artisan migrate
-
-# 6. Link storage for medicine images
 php artisan storage:link
+
+# 4. Run migrations & optional showcase demo seeder
+php artisan migrate
+php artisan db:seed
+
+# 5. Start development servers (Laravel + queue + Vite)
+composer dev
 ```
 
-Run the development environment:
+Or run servers separately:
 
 ```bash
-# All-in-one (serves app + queue listener + Vite together)
-composer dev
-
-# Or run separately:
 php artisan serve
 npm run dev
 ```
 
-Create the first administrator account. No default credentials are shipped:
+For production asset compilation:
 
 ```bash
-php artisan app:create-admin
+npm run build
 ```
 
-Additional staff accounts can be created by an admin from the Users screen, or
-via Tinker by setting `users.role` to `admin`, `cashier`, or `user`.
+---
 
-## Configuration
+## Database Configuration (MySQL, TiDB Cloud, PostgreSQL)
 
-Key `.env` settings:
+Migrations and repository queries are written to run on **MySQL**, **TiDB Cloud Serverless**, and **PostgreSQL (`pgsql`)**.
 
-- `DB_CONNECTION=mysql` — MySQL 8 is required. SQLite is not supported for multi-till use.
-- `MAIL_MAILER=log` — emails (invoices, etc.) are logged by default; configure a real mailer to send.
-- `MAIL_CONTACT_ADDRESS` — where storefront contact-form messages are delivered (defaults to `MAIL_FROM_ADDRESS`).
-- `ORDER_RESERVATION_HOURS` — how long a pending online order holds stock before auto-cancelling (default `24`).
-- **Optional Google OAuth** — add the following to enable Socialite login:
-  ```
-  GOOGLE_CLIENT_ID=your-client-id
-  GOOGLE_CLIENT_SECRET=your-client-secret
-  GOOGLE_REDIRECT_URI=your-redirect-uri
-  ```
-
-### Security notes
-
-- Barcode images (`/barcode/{code}`) require a verified admin or cashier session, accept only 1–64 safe characters, and are rate limited.
-- Login, registration, password reset, storefront checkout, contact form, and POS barcode lookups are rate limited.
-- Sale list sorting is whitelisted (never raw request columns), and cashiers can open only their own sale details and invoices.
-- In production, set a real `MAIL_MAILER`/SMTP credentials because email verification is enforced, and change the seeded local admin password before the pilot.
-
-### Scheduler
-
-Pending online orders hold stock for `ORDER_RESERVATION_HOURS` (default 24). The scheduled command cancels expired holds and restores their batches:
-
-```bash
-php artisan orders:release-expired     # run manually
-php artisan schedule:work              # local development
+### Local MySQL 8
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=pharmacy_db
+DB_USERNAME=root
+DB_PASSWORD=
 ```
 
-On the VPS, add one cron entry:
+### TiDB Cloud Serverless (TLS/SSL Required)
+TiDB Cloud prohibits insecure connections and runs on port `4000`. Set `MYSQL_ATTR_SSL_CA` to your system CA bundle:
+
+- **Windows / Laragon (`.env`)**:
+  ```env
+  DB_CONNECTION=mysql
+  DB_HOST=gateway01.ap-southeast-1.prod.aws.tidbcloud.com
+  DB_PORT=4000
+  DB_DATABASE=pharmacy_db
+  DB_USERNAME=your_tidb_user
+  DB_PASSWORD=your_tidb_password
+  MYSQL_ATTR_SSL_CA=C:\laragon\etc\ssl\cacert.pem
+  ```
+- **Linux / Render Docker (`Environment Variables`)**:
+  ```env
+  DB_CONNECTION=mysql
+  DB_PORT=4000
+  MYSQL_ATTR_SSL_CA=/etc/ssl/certs/ca-certificates.crt
+  ```
+
+### PostgreSQL (`pgsql`)
+```env
+DB_CONNECTION=pgsql
+DB_HOST=your-postgres-host
+DB_PORT=5432
+DB_DATABASE=pharmacy_db
+DB_USERNAME=your_pg_user
+DB_PASSWORD=your_pg_password
+```
+
+*(Note: After editing `.env`, run `php artisan config:clear`.)*
+
+---
+
+## Deployment (Docker / Render)
+
+The repository includes [`Dockerfile`](Dockerfile) and [`start.sh`](start.sh) configured for container platforms such as Render:
+- Builds PHP 8.3 CLI with `pdo_mysql`, `pdo_pgsql`, `bcmath`, `gd`, `zip`, `mbstring`, `exif`, `pcntl`.
+- Installs production Composer dependencies (`--no-dev --optimize-autoloader`) and builds Vite assets (`npm run build`).
+- [`start.sh`](start.sh) runs migrations, creates the storage link, caches config/routes, and serves on `0.0.0.0:${PORT:-10000}`.
+- To automatically seed demo showcase data on fresh deployments, uncomment `php artisan db:seed --force` in [`start.sh`](start.sh).
+- For customer SPA authentication across separate domains (e.g., Vercel frontend → Render backend), set:
+  ```env
+  SANCTUM_STATEFUL_DOMAINS=your-frontend-domain.com,your-backend-domain.com
+  ```
+
+### Scheduled Tasks
+Pending online orders automatically release reserved stock after `ORDER_RESERVATION_HOURS` (default `24`):
 
 ```bash
+php artisan orders:release-expired
+```
+
+Cron entry:
+```cron
 * * * * * cd /path/to/pharmacy-app && php artisan schedule:run >> /dev/null 2>&1
 ```
 
-## Testing
+---
 
-Tests run against a real MySQL database named `pharmacy_test` (created once):
+## API Endpoints (Storefront v1)
+
+Defined in [`routes/api.php`](routes/api.php) under `/api/v1`:
+- **Public Auth**: `POST /auth/register`, `POST /auth/login`, `POST /auth/forgot-password`, `POST /auth/reset-password`
+- **Public Catalog & Content**: `GET /site-content`, `GET /products`, `GET /products/{medicine}`, `GET /categories`
+- **Customer Authenticated (`auth:sanctum`)**: `POST /auth/logout`, `GET /auth/me`, `GET /orders`, `GET /orders/{order}`, `POST /orders`
+
+---
+
+## Screenshots
+
+### Admin Dashboard & Inventory
+![Admin Analytics Dashboard](screenshots/dashboard.png)
+
+![Medicine Inventory](screenshots/medicines.png)
+
+![Add / Restock Medicine](screenshots/add-medicine.png)
+
+![Printable Barcode Labels](screenshots/barcodes.png)
+
+### Sales & Online Orders
+![Shop Sales](screenshots/sales.png)
+
+![Online Orders](screenshots/orders.png)
+
+### Cashier POS & Storefront
+![Cashier POS](screenshots/pos.png)
+
+![Customer Storefront](screenshots/storefront.png)
+
+![Product Detail](screenshots/product-detail.png)
+
+---
+
+## Testing & Code Formatting
 
 ```bash
-mysql -u root -e "CREATE DATABASE IF NOT EXISTS pharmacy_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-composer test        # Runs the Pest test suite
-./vendor/bin/pint    # Formats the codebase
+# Run Pest test suite (uses pharmacy_test database)
+composer test
+
+# Format PHP codebase with Laravel Pint
+./vendor/bin/pint
+
+# Check TypeScript types & build frontend
+npx tsc --noEmit
+npm run build
 ```
+
+---
 
 ## License
 
-MediStock is open-sourced software licensed under the [MIT License](https://opensource.org/licenses/MIT).
+HelixPharma is open-sourced software licensed under the [MIT License](https://opensource.org/licenses/MIT).

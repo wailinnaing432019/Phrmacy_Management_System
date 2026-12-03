@@ -4,6 +4,16 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
     Table,
     TableBody,
     TableCell,
@@ -12,22 +22,27 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { type BreadcrumbItem } from '@/types';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     AlertCircle,
     ArrowDownLeft,
     ArrowLeft,
     ArrowUpRight,
+    Check,
     CheckCircle2,
     Clock,
     CreditCard,
     DollarSign,
     FileText,
+    LoaderCircle,
+    LogOut,
     Printer,
     Receipt,
     Wallet,
     XCircle,
 } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
 
 type ShiftDetails = {
     id: number;
@@ -95,6 +110,61 @@ export default function Show({ shift, is_admin }: Props) {
         : `/cashier/shifts/${shiftKey}/z-report`;
     const backUrl = is_admin ? '/shifts' : '/cashier/shifts';
 
+    const fromLogout =
+        typeof window !== 'undefined' &&
+        new URLSearchParams(window.location.search).get('close') === '1';
+
+    const [showCloseShiftModal, setShowCloseShiftModal] = useState(
+        () => fromLogout && shift.status === 'open',
+    );
+    const [actualCash, setActualCash] = useState<number>(shift.expected_cash);
+    const [closingNotes, setClosingNotes] = useState('');
+    const [isClosingShift, setIsClosingShift] = useState(false);
+    const [justClosedFromLogout, setJustClosedFromLogout] = useState(false);
+
+    const handleCloseShift = (andPrint: boolean) => {
+        if (shift.status !== 'open') return;
+        setIsClosingShift(true);
+
+        router.post(
+            `/cashier/shifts/${shiftKey}/close`,
+            {
+                actual_cash: actualCash,
+                closing_notes: closingNotes,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    toast.success('Shift closed successfully.');
+                    setShowCloseShiftModal(false);
+                    if (fromLogout) {
+                        setJustClosedFromLogout(true);
+                    }
+                    if (andPrint) {
+                        window.open(zReportUrl, '_blank');
+                    }
+                },
+                onError: (errs) => {
+                    const msg = Object.values(errs)[0] || 'Failed to close shift';
+                    toast.error(String(msg));
+                },
+                onFinish: () => setIsClosingShift(false),
+            },
+        );
+    };
+
+    const handleLogoutNow = () => {
+        router.post(
+            route('logout'),
+            {},
+            {
+                onFinish: () => {
+                    window.location.href = '/login';
+                },
+            },
+        );
+    };
+
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Dashboard', href: '/dashboard' },
         { title: 'Cashier Shifts', href: '/shifts' },
@@ -139,11 +209,37 @@ export default function Show({ shift, is_admin }: Props) {
                     </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                    {shift.status === 'open' && (
+                        <Button
+                            type="button"
+                            onClick={() => {
+                                setActualCash(shift.expected_cash);
+                                setShowCloseShiftModal(true);
+                            }}
+                            className="rounded-xl font-bold bg-destructive text-white hover:bg-destructive/90 shadow-xs gap-1.5 cursor-pointer"
+                        >
+                            <Clock className="size-4" />
+                            Close Shift
+                        </Button>
+                    )}
+
+                    {shift.status === 'closed' && justClosedFromLogout && !is_admin && (
+                        <Button
+                            type="button"
+                            onClick={handleLogoutNow}
+                            className="rounded-xl font-bold bg-primary text-primary-foreground hover:bg-primary/90 shadow-xs gap-1.5 cursor-pointer"
+                        >
+                            <LogOut className="size-4" />
+                            Log Out Now
+                        </Button>
+                    )}
+
                     <Button
                         type="button"
+                        variant={shift.status === 'open' ? 'outline' : 'default'}
                         onClick={() => window.open(zReportUrl, '_blank')}
-                        className="rounded-xl font-bold bg-primary text-primary-foreground hover:bg-primary/90 shadow-xs gap-1.5"
+                        className="rounded-xl font-bold shadow-xs gap-1.5 cursor-pointer"
                     >
                         <Printer className="size-4" />
                         Print 80mm Z-Report
@@ -445,6 +541,184 @@ export default function Show({ shift, is_admin }: Props) {
                     </Card>
                 </div>
             </div>
+
+            {/* Close Shift & Daily Reconciliation Modal */}
+            <Dialog open={showCloseShiftModal} onOpenChange={setShowCloseShiftModal}>
+                <DialogContent className="sm:max-w-lg">
+                    <DialogHeader>
+                        <div className="flex items-center gap-2">
+                            <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                                <Clock className="size-5" />
+                            </div>
+                            <div>
+                                <DialogTitle className="text-base font-bold">
+                                    Close Shift &amp; Daily Reconciliation
+                                </DialogTitle>
+                                <DialogDescription className="text-xs">
+                                    Count physical cash in drawer to reconcile with system records.
+                                </DialogDescription>
+                            </div>
+                        </div>
+                    </DialogHeader>
+
+                    <div className="space-y-4 py-1">
+                        {/* Summary Grid */}
+                        <div className="grid grid-cols-2 gap-2 text-xs bg-muted/20 p-3 rounded-xl border border-border/70">
+                            <div>
+                                <span className="text-muted-foreground text-[11px] block">Shift Number:</span>
+                                <span className="font-mono font-bold text-foreground">{shift.shift_number}</span>
+                            </div>
+                            <div>
+                                <span className="text-muted-foreground text-[11px] block">Total Shift Revenue:</span>
+                                <span className="font-mono font-bold text-primary">
+                                    {shift.metrics.total_sales.toLocaleString()} MMK ({shift.metrics.transaction_count} bills)
+                                </span>
+                            </div>
+                            <div className="border-t border-border/50 pt-1.5 mt-1">
+                                <span className="text-muted-foreground text-[11px] block">Opening Float:</span>
+                                <span className="font-mono font-bold text-foreground">
+                                    {shift.starting_cash.toLocaleString()} MMK
+                                </span>
+                            </div>
+                            <div className="border-t border-border/50 pt-1.5 mt-1">
+                                <span className="text-muted-foreground text-[11px] block">Cash Sales In:</span>
+                                <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                                    +{shift.metrics.cash_sales.toLocaleString()} MMK
+                                </span>
+                            </div>
+                        </div>
+
+                        {/* Expected Cash in Drawer */}
+                        <div className="rounded-xl border border-primary/30 bg-primary/5 p-3.5 flex items-center justify-between">
+                            <div>
+                                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
+                                    Expected Cash in Drawer
+                                </span>
+                                <p className="text-[11px] text-muted-foreground">Float + Cash Sales + Adjustments</p>
+                            </div>
+                            <div className="text-xl font-black font-mono text-primary">
+                                {shift.expected_cash.toLocaleString()} <span className="text-xs font-normal">MMK</span>
+                            </div>
+                        </div>
+
+                        {/* Physical Counted Cash Input */}
+                        <div className="space-y-1.5">
+                            <div className="flex items-center justify-between">
+                                <Label htmlFor="shift-actual-cash" className="text-xs font-bold text-foreground">
+                                    Actual Counted Physical Cash (MMK)
+                                </Label>
+                                <button
+                                    type="button"
+                                    onClick={() => setActualCash(shift.expected_cash)}
+                                    className="text-xs font-semibold text-primary hover:underline cursor-pointer"
+                                >
+                                    Auto-Match Expected
+                                </button>
+                            </div>
+                            <Input
+                                id="shift-actual-cash"
+                                type="number"
+                                min={0}
+                                value={actualCash || ''}
+                                onChange={(e) => setActualCash(parseFloat(e.target.value) || 0)}
+                                placeholder="0"
+                                className="h-11 rounded-xl text-lg font-mono font-bold text-right"
+                            />
+                        </div>
+
+                        {/* Discrepancy Live Feedback */}
+                        {actualCash >= 0 && (
+                            <div
+                                className={`rounded-xl border p-3 flex items-center justify-between ${
+                                    actualCash === shift.expected_cash
+                                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                                        : actualCash > shift.expected_cash
+                                        ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                                        : 'border-destructive/30 bg-destructive/10 text-destructive'
+                                }`}
+                            >
+                                <div className="flex items-center gap-2">
+                                    {actualCash === shift.expected_cash ? (
+                                        <CheckCircle2 className="size-4 text-emerald-600" />
+                                    ) : actualCash > shift.expected_cash ? (
+                                        <AlertCircle className="size-4 text-amber-600" />
+                                    ) : (
+                                        <XCircle className="size-4 text-destructive" />
+                                    )}
+                                    <span className="text-xs font-bold">
+                                        {actualCash === shift.expected_cash
+                                            ? 'Drawer Balanced'
+                                            : actualCash > shift.expected_cash
+                                            ? 'Cash Over'
+                                            : 'Cash Short'}
+                                    </span>
+                                </div>
+                                <div className="font-mono font-black text-sm">
+                                    {actualCash === shift.expected_cash
+                                        ? '0 MMK'
+                                        : actualCash > shift.expected_cash
+                                        ? `+${(actualCash - shift.expected_cash).toLocaleString()} MMK`
+                                        : `-${(shift.expected_cash - actualCash).toLocaleString()} MMK`}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Closing Notes */}
+                        <div className="space-y-1.5">
+                            <Label htmlFor="shift-closing-notes" className="text-xs font-semibold text-foreground">
+                                Closing Remarks / Reason for Discrepancy (Optional)
+                            </Label>
+                            <Input
+                                id="shift-closing-notes"
+                                type="text"
+                                value={closingNotes}
+                                onChange={(e) => setClosingNotes(e.target.value)}
+                                placeholder="E.g. Handed over drawer to Evening Shift Cashier..."
+                                className="h-9 text-xs rounded-xl"
+                            />
+                        </div>
+                    </div>
+
+                    <DialogFooter className="flex-wrap gap-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setShowCloseShiftModal(false)}
+                            className="rounded-xl text-xs cursor-pointer"
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={isClosingShift || actualCash < 0}
+                            onClick={() => handleCloseShift(true)}
+                            className="rounded-xl font-bold text-xs gap-1.5 cursor-pointer"
+                        >
+                            <Printer className="size-3.5" />
+                            Close &amp; Print Z-Report
+                        </Button>
+                        <Button
+                            type="button"
+                            disabled={isClosingShift || actualCash < 0}
+                            onClick={() => handleCloseShift(false)}
+                            className="rounded-xl font-bold bg-primary text-primary-foreground hover:bg-primary/90 text-xs gap-1.5 cursor-pointer"
+                        >
+                            {isClosingShift ? (
+                                <>
+                                    <LoaderCircle className="size-3.5 animate-spin" />
+                                    Closing...
+                                </>
+                            ) : (
+                                <>
+                                    <Check className="size-3.5" />
+                                    Close Shift
+                                </>
+                            )}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 

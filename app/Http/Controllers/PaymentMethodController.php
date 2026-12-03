@@ -26,7 +26,7 @@ class PaymentMethodController extends Controller
                 'type' => $p->type,
                 'account_name' => $p->account_name,
                 'account_number' => $p->account_number,
-                'qr_image' => $p->qr_image ? asset('storage/'.$p->qr_image) : null,
+                'qr_image' => $p->qr_image ? '/storage/'.ltrim($p->qr_image, '/') : null,
                 'instructions' => $p->instructions,
                 'is_active' => $p->is_active,
                 'sort_order' => $p->sort_order,

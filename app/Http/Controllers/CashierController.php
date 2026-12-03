@@ -33,7 +33,7 @@ class CashierController extends Controller
                 'type' => $p->type,
                 'account_name' => $p->account_name,
                 'account_number' => $p->account_number,
-                'qr_image' => $p->qr_image ? asset('storage/'.$p->qr_image) : null,
+                'qr_image' => $p->qr_image ? '/storage/'.ltrim($p->qr_image, '/') : null,
                 'instructions' => $p->instructions,
             ]);
 
@@ -46,6 +46,7 @@ class CashierController extends Controller
             'payment_methods' => $paymentMethods,
             'active_shift' => $activeShift ? [
                 'id' => $activeShift->id,
+                'uuid' => $activeShift->uuid,
                 'shift_number' => $activeShift->shift_number,
                 'status' => $activeShift->status,
                 'starting_cash' => (float) $activeShift->starting_cash,

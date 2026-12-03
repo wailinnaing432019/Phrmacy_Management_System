@@ -240,6 +240,7 @@ export default function POS({
     );
     const [transactionRef, setTransactionRef] = useState('');
     const [showQrModal, setShowQrModal] = useState(false);
+    const [qrSplitIndex, setQrSplitIndex] = useState<number | null>(null);
 
     // Split Payment States
     const [isSplit, setIsSplit] = useState(false);
@@ -507,7 +508,7 @@ export default function POS({
         );
     };
 
-    const handleCloseShift = () => {
+    const handleCloseShift = (andPrint = false) => {
         if (!active_shift) return;
 
         setIsClosingShift(true);
@@ -521,9 +522,15 @@ export default function POS({
             {
                 preserveScroll: true,
                 onSuccess: () => {
-                    toast.success('Shift closed successfully! Opening Z-Report...');
+                    toast.success(
+                        andPrint
+                            ? 'Shift closed successfully! Opening Z-Report...'
+                            : 'Shift closed successfully!',
+                    );
                     setShowCloseShiftModal(false);
-                    window.open(`/cashier/shifts/${shiftKey}/z-report`, '_blank');
+                    if (andPrint) {
+                        window.open(`/cashier/shifts/${shiftKey}/z-report`, '_blank');
+                    }
                 },
                 onError: (errs) => {
                     const msg = Object.values(errs)[0] || 'Failed to close shift';
@@ -1052,7 +1059,10 @@ export default function POS({
                                                     <Button
                                                         type="button"
                                                         size="sm"
-                                                        onClick={() => setShowQrModal(true)}
+                                                        onClick={() => {
+                                                            setQrSplitIndex(null);
+                                                            setShowQrModal(true);
+                                                        }}
                                                         className="h-7 text-xs font-bold rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 shadow-xs gap-1"
                                                     >
                                                         <QrCode className="size-3.5" />
@@ -1189,6 +1199,24 @@ export default function POS({
                                                                 Fill Rem
                                                             </Button>
 
+                                                            {/* Show QR Button for Digital Methods */}
+                                                            {isDigital && (
+                                                                <Button
+                                                                    type="button"
+                                                                    size="sm"
+                                                                    variant="outline"
+                                                                    onClick={() => {
+                                                                        setQrSplitIndex(index);
+                                                                        setShowQrModal(true);
+                                                                    }}
+                                                                    title={`Show ${method?.name || 'Digital'} QR code`}
+                                                                    className="h-8 px-2 text-[11px] font-bold text-primary border-primary/30 bg-primary/5 hover:bg-primary/15 rounded-lg shrink-0 gap-1 cursor-pointer"
+                                                                >
+                                                                    <QrCode className="size-3.5" />
+                                                                    QR
+                                                                </Button>
+                                                            )}
+
                                                             {/* Delete Button */}
                                                             {splitPayments.length > 1 && (
                                                                 <Button
@@ -1292,105 +1320,147 @@ export default function POS({
                 </div>
 
                 {/* On-Screen QR Code Dialog */}
-                <Dialog open={showQrModal} onOpenChange={setShowQrModal}>
-                    <DialogContent className="sm:max-w-md">
-                        <DialogHeader>
-                            <div className="flex items-center gap-2">
-                                <div className="p-2 rounded-xl bg-primary/10 text-primary">
-                                    <QrCode className="size-5" />
-                                </div>
-                                <div>
-                                    <DialogTitle className="text-base font-bold">
-                                        {selectedMethod.name} Payment QR
-                                    </DialogTitle>
-                                    <DialogDescription className="text-xs">
-                                        Show this QR code to customer for instant mobile scan & payment.
-                                    </DialogDescription>
-                                </div>
-                            </div>
-                        </DialogHeader>
+                {(() => {
+                    const splitLine = qrSplitIndex !== null ? splitPayments[qrSplitIndex] : null;
+                    const qrMethod = splitLine
+                        ? availableMethods.find((m) => m.code === splitLine.method_code) || selectedMethod
+                        : selectedMethod;
+                    const splitOthersSum =
+                        qrSplitIndex !== null
+                            ? splitPayments
+                                  .filter((_, i) => i !== qrSplitIndex)
+                                  .reduce((sum, p) => sum + (p.amount || 0), 0)
+                            : 0;
+                    const qrAmount = splitLine
+                        ? splitLine.amount > 0
+                            ? splitLine.amount
+                            : Math.max(0, totalAmount - splitOthersSum)
+                        : totalAmount;
+                    const qrRefValue = splitLine ? splitLine.transaction_ref : transactionRef;
 
-                        <div className="space-y-4 py-2 text-center">
-                            {/* Exact Amount Banner */}
-                            <div className="rounded-2xl border border-primary/20 bg-primary/10 p-3 text-center">
-                                <span className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
-                                    Exact Amount to Pay
-                                </span>
-                                <div className="text-2xl font-black text-primary font-mono mt-0.5">
-                                    {totalAmount.toLocaleString()} <span className="text-xs">MMK</span>
-                                </div>
-                            </div>
+                    return (
+                        <Dialog
+                            open={showQrModal}
+                            onOpenChange={(open) => {
+                                setShowQrModal(open);
+                                if (!open) {
+                                    setQrSplitIndex(null);
+                                }
+                            }}
+                        >
+                            <DialogContent className="sm:max-w-md">
+                                <DialogHeader>
+                                    <div className="flex items-center gap-2">
+                                        <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                                            <QrCode className="size-5" />
+                                        </div>
+                                        <div>
+                                            <DialogTitle className="text-base font-bold">
+                                                {qrMethod.name} Payment QR
+                                            </DialogTitle>
+                                            <DialogDescription className="text-xs">
+                                                Show this QR code to customer for instant mobile scan & payment.
+                                            </DialogDescription>
+                                        </div>
+                                    </div>
+                                </DialogHeader>
 
-                            {/* QR Code Container */}
-                            <div className="flex flex-col items-center justify-center p-4 bg-white rounded-2xl border border-border/80 shadow-inner">
-                                {selectedMethod.qr_image ? (
-                                    <img
-                                        src={selectedMethod.qr_image}
-                                        alt={selectedMethod.name}
-                                        className="size-52 object-contain rounded-lg"
-                                    />
-                                ) : (
-                                    <div className="size-52 flex flex-col items-center justify-center border-2 border-dashed border-muted rounded-xl bg-muted/10 p-4 text-center">
-                                        <QrCode className="size-20 text-muted-foreground/60 mb-2" />
-                                        <p className="text-xs font-bold text-foreground">{selectedMethod.name} Counter QR</p>
-                                        <p className="text-[11px] text-muted-foreground mt-1 font-mono">
-                                            {selectedMethod.account_number || 'Scan counter standing QR'}
+                                <div className="space-y-4 py-2 text-center">
+                                    {/* Exact Amount Banner */}
+                                    <div className="rounded-2xl border border-primary/20 bg-primary/10 p-3 text-center">
+                                        <span className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
+                                            {splitLine ? 'Split Line Amount to Pay' : 'Exact Amount to Pay'}
+                                        </span>
+                                        <div className="text-2xl font-black text-primary font-mono mt-0.5">
+                                            {qrAmount.toLocaleString()} <span className="text-xs">MMK</span>
+                                        </div>
+                                    </div>
+
+                                    {/* QR Code Container */}
+                                    <div className="flex flex-col items-center justify-center p-4 bg-white rounded-2xl border border-border/80 shadow-inner">
+                                        {qrMethod.qr_image ? (
+                                            <img
+                                                src={qrMethod.qr_image}
+                                                alt={qrMethod.name}
+                                                className="size-52 object-contain rounded-lg"
+                                            />
+                                        ) : (
+                                            <div className="size-52 flex flex-col items-center justify-center border-2 border-dashed border-muted rounded-xl bg-muted/10 p-4 text-center">
+                                                <QrCode className="size-20 text-muted-foreground/60 mb-2" />
+                                                <p className="text-xs font-bold text-foreground">{qrMethod.name} Counter QR</p>
+                                                <p className="text-[11px] text-muted-foreground mt-1 font-mono">
+                                                    {qrMethod.account_number || 'Scan counter standing QR'}
+                                                </p>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Account Details */}
+                                    <div className="bg-muted/30 rounded-xl p-3 text-left space-y-1.5 text-xs border border-border/60">
+                                        {qrMethod.account_name && (
+                                            <div className="flex justify-between">
+                                                <span className="text-muted-foreground">Account Name:</span>
+                                                <span className="font-bold text-foreground">{qrMethod.account_name}</span>
+                                            </div>
+                                        )}
+                                        {qrMethod.account_number && (
+                                            <div className="flex justify-between items-center">
+                                                <span className="text-muted-foreground">Account No:</span>
+                                                <span className="font-mono font-bold text-foreground">{qrMethod.account_number}</span>
+                                            </div>
+                                        )}
+                                        <p className="text-[11px] text-muted-foreground pt-1 border-t border-border/40">
+                                            {qrMethod.instructions ||
+                                                'Ask customer for the last 4 digits of the payment transaction slip after transfer.'}
                                         </p>
                                     </div>
-                                )}
-                            </div>
 
-                            {/* Account Details */}
-                            <div className="bg-muted/30 rounded-xl p-3 text-left space-y-1.5 text-xs border border-border/60">
-                                {selectedMethod.account_name && (
-                                    <div className="flex justify-between">
-                                        <span className="text-muted-foreground">Account Name:</span>
-                                        <span className="font-bold text-foreground">{selectedMethod.account_name}</span>
+                                    {/* Quick Ref Input in Modal */}
+                                    <div className="text-left space-y-1">
+                                        <Label htmlFor="modal-txn-ref" className="text-xs font-semibold">
+                                            Enter Transaction Ref / Last 4 Digits
+                                        </Label>
+                                        <Input
+                                            id="modal-txn-ref"
+                                            type="text"
+                                            value={qrRefValue}
+                                            onChange={(e) => {
+                                                if (qrSplitIndex !== null) {
+                                                    updateSplitLine(qrSplitIndex, 'transaction_ref', e.target.value);
+                                                } else {
+                                                    setTransactionRef(e.target.value);
+                                                }
+                                            }}
+                                            placeholder="e.g. 7824"
+                                            className="h-9 font-mono text-xs rounded-xl"
+                                        />
                                     </div>
-                                )}
-                                {selectedMethod.account_number && (
-                                    <div className="flex justify-between items-center">
-                                        <span className="text-muted-foreground">Account No:</span>
-                                        <span className="font-mono font-bold text-foreground">{selectedMethod.account_number}</span>
-                                    </div>
-                                )}
-                                <p className="text-[11px] text-muted-foreground pt-1 border-t border-border/40">
-                                    {selectedMethod.instructions ||
-                                        'Ask customer for the last 4 digits of the payment transaction slip after transfer.'}
-                                </p>
-                            </div>
+                                </div>
 
-                            {/* Quick Ref Input in Modal */}
-                            <div className="text-left space-y-1">
-                                <Label htmlFor="modal-txn-ref" className="text-xs font-semibold">
-                                    Enter Transaction Ref / Last 4 Digits
-                                </Label>
-                                <Input
-                                    id="modal-txn-ref"
-                                    type="text"
-                                    value={transactionRef}
-                                    onChange={(e) => setTransactionRef(e.target.value)}
-                                    placeholder="e.g. 7824"
-                                    className="h-9 font-mono text-xs rounded-xl"
-                                />
-                            </div>
-                        </div>
-
-                        <DialogFooter>
-                            <Button
-                                type="button"
-                                onClick={() => {
-                                    setShowQrModal(false);
-                                    setReceivedAmount(totalAmount);
-                                }}
-                                className="w-full h-10 rounded-xl font-bold bg-primary text-primary-foreground hover:bg-primary/90"
-                            >
-                                <Check className="size-4 mr-1.5" />
-                                Confirmed Payment Done
-                            </Button>
-                        </DialogFooter>
-                    </DialogContent>
-                </Dialog>
+                                <DialogFooter>
+                                    <Button
+                                        type="button"
+                                        onClick={() => {
+                                            if (qrSplitIndex !== null) {
+                                                if (!splitPayments[qrSplitIndex]?.amount) {
+                                                    updateSplitLine(qrSplitIndex, 'amount', qrAmount);
+                                                }
+                                            } else {
+                                                setReceivedAmount(totalAmount);
+                                            }
+                                            setShowQrModal(false);
+                                            setQrSplitIndex(null);
+                                        }}
+                                        className="w-full h-10 rounded-xl font-bold bg-primary text-primary-foreground hover:bg-primary/90"
+                                    >
+                                        <Check className="size-4 mr-1.5" />
+                                        Confirmed Payment Done
+                                    </Button>
+                                </DialogFooter>
+                            </DialogContent>
+                        </Dialog>
+                    );
+                })()}
 
                 {/* 1. Start Shift Modal */}
                 <Dialog open={showOpenShiftModal} onOpenChange={setShowOpenShiftModal}>
@@ -1740,7 +1810,7 @@ export default function POS({
                             </div>
                         )}
 
-                        <DialogFooter>
+                        <DialogFooter className="flex-wrap gap-2">
                             <Button
                                 type="button"
                                 variant="outline"
@@ -1751,8 +1821,18 @@ export default function POS({
                             </Button>
                             <Button
                                 type="button"
+                                variant="outline"
                                 disabled={isClosingShift || actualCash < 0}
-                                onClick={handleCloseShift}
+                                onClick={() => handleCloseShift(true)}
+                                className="rounded-xl font-bold text-xs gap-1.5"
+                            >
+                                <Printer className="size-3.5" />
+                                Close &amp; Print Z-Report
+                            </Button>
+                            <Button
+                                type="button"
+                                disabled={isClosingShift || actualCash < 0}
+                                onClick={() => handleCloseShift(false)}
                                 className="rounded-xl font-bold bg-primary text-primary-foreground hover:bg-primary/90 text-xs gap-1.5"
                             >
                                 {isClosingShift ? (
@@ -1762,8 +1842,8 @@ export default function POS({
                                     </>
                                 ) : (
                                     <>
-                                        <Printer className="size-3.5 mr-1" />
-                                        Close Shift & Print Z-Report
+                                        <Check className="size-3.5 mr-1" />
+                                        Close Shift
                                     </>
                                 )}
                             </Button>
